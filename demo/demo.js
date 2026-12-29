@@ -109,6 +109,7 @@
     ['light.basement_main', 'Basement Light', 'off'],
   ];
   LIGHTS.forEach(([id, name, st]) => addState(id, st, { friendly_name: name }));
+  addState('light.front_porch', 'off', { friendly_name: 'Front Porch Lights' });
   addState('switch.living_room_living_room_fan_switch', 'off', { friendly_name: 'Living Room Fan' });
 
   // PC vitals (fake)
@@ -138,17 +139,19 @@
   // -------------------------------------------------------------------------
   // Card + fake hass plumbing
   // -------------------------------------------------------------------------
-  const card = $('#hud');
+  const desktopCard = $('#hud');
+  const mobileCard = $('#hud-mobile');
   const stageEl = $('#demo-stage');
+  const mobileQuery = window.matchMedia('(max-width: 820px)');
+  let activeCard = desktopCard;
 
   function fitCard() {
-    const sr = card.shadowRoot;
+    const sr = desktopCard.shadowRoot;
     if (!sr || !stageEl) return;
     const vp = sr.getElementById('viewport');
     if (vp) vp.style.height = Math.max(360, stageEl.clientHeight) + 'px';
-    if (card._layout) card._layout();
+    if (desktopCard._layout) desktopCard._layout();
   }
-  window.addEventListener('resize', fitCard);
 
   function callService(domain, service, data = {}) {
     let ids = data.entity_id;
@@ -166,16 +169,34 @@
     return Promise.resolve();
   }
   const hass = { states, callService };
-  card.setConfig({});
-  card.hass = hass;
-  requestAnimationFrame(fitCard);
-  setTimeout(fitCard, 60);
-  setTimeout(fitCard, 400);
+  desktopCard.setConfig({});
+  desktopCard.hass = hass;
+  mobileCard.setConfig({ subtitle: 'SARR-DEMO' });
+  mobileCard.hass = hass;
 
   function push() {
-    card.hass = hass;
+    activeCard.hass = hass;
     if (entityOpenId) renderEntityDialog(entityOpenId);
   }
+
+  function applyView() {
+    const mobile = mobileQuery.matches;
+    document.body.classList.toggle('view-mobile', mobile);
+    activeCard = mobile ? mobileCard : desktopCard;
+    if (mobile) {
+      if (mobileCard._resizeCanvas) mobileCard._resizeCanvas();
+    } else {
+      fitCard();
+      requestAnimationFrame(fitCard);
+      setTimeout(fitCard, 80);
+    }
+    push();
+  }
+  requestAnimationFrame(() => { fitCard(); applyView(); });
+  setTimeout(fitCard, 120);
+  window.addEventListener('resize', () => { if (!mobileQuery.matches) fitCard(); });
+  if (mobileQuery.addEventListener) mobileQuery.addEventListener('change', applyView);
+  else if (mobileQuery.addListener) mobileQuery.addListener(applyView);
 
   // -------------------------------------------------------------------------
   // Toast
@@ -340,12 +361,12 @@
     entityModal.hidden = true;
   }
 
-  card.addEventListener('hass-more-info', (ev) => {
+  [desktopCard, mobileCard].forEach((el) => el.addEventListener('hass-more-info', (ev) => {
     const id = ev.detail && ev.detail.entityId;
     if (!id || !states[id]) return;
     if (id.indexOf('camera.') === 0) openFeed(id);
     else openEntity(id);
-  });
+  }));
 
   // -------------------------------------------------------------------------
   // Dummy camera feeds (procedurally drawn — not real cameras)

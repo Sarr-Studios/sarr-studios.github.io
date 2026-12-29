@@ -11,7 +11,7 @@
     :root{--bg:#030a0d;--panel:#07161c;--ink:#e8fffb;--dim:#8db8b3;--teal:#3ee9d0;--amber:#facc15;--red:#ff5252;--line:rgba(62,233,208,.18)}
     *{box-sizing:border-box}
     html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
-    body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
+    body{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
     a{color:var(--teal);text-decoration:none}
     button{font-family:inherit}
     .demo-bar{height:52px;flex:none;display:flex;align-items:center;gap:16px;padding:0 18px;background:rgba(3,10,13,.94);border-bottom:1px solid var(--line);position:relative;z-index:30}
@@ -24,8 +24,15 @@
     .demo-links{display:flex;align-items:center;gap:14px;font-size:13px;white-space:nowrap}
     .demo-links a,.demo-linkbtn{color:var(--dim);background:none;border:0;font-size:13px;cursor:pointer;padding:0}
     .demo-links a:hover,.demo-linkbtn:hover{color:var(--teal)}
-    #demo-stage{position:relative;flex:1 1 auto;height:calc(100dvh - 52px);min-height:460px;overflow:hidden;background:#020609}
+    #demo-stage{position:relative;flex:1 1 auto;min-height:0;overflow:hidden;background:#020609}
     sarr-hud-card{display:block;width:100%;height:100%}
+    sarr-mobile-card{display:block;width:100%}
+    .demo-foot{flex:none;padding:7px 16px;border-top:1px solid var(--line);background:rgba(3,10,13,.95);color:var(--dim);font-size:11px;line-height:1.5;text-align:center}
+    .demo-foot b{color:var(--ink);font-weight:600}
+    body.view-mobile{height:auto;min-height:100dvh;overflow-y:auto;overflow-x:hidden}
+    body.view-mobile #demo-stage{flex:none;overflow:visible;padding:12px 10px 14px}
+    body.view-mobile #hud{display:none}
+    body:not(.view-mobile) #hud-mobile{display:none}
 
     /* modals */
     .demo-modal{position:fixed;inset:0;z-index:100;background:rgba(1,6,8,.74);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:18px}
@@ -94,7 +101,12 @@
 
   <main id="demo-stage">
     <sarr-hud-card id="hud"></sarr-hud-card>
+    <sarr-mobile-card id="hud-mobile"></sarr-mobile-card>
   </main>
+
+  <footer class="demo-foot">
+    <b>Demo notice:</b> Sarr Studios is not affiliated with, sponsored by, or endorsed by X-Sense, Reolink, Home Assistant, Frigate, Ecobee, or any other third-party brand mentioned. All product names and trademarks belong to their respective owners. This demo uses simulated data and placeholder camera scenes only.
+  </footer>
 
   <div id="demoToast" role="status" aria-live="polite"></div>
 
@@ -153,6 +165,7 @@
   </div>
 
   <script src="hud-card.js"></script>
+  <script src="mobile-card.js"></script>
   <script src="demo.js"></script>
 </body>
 </html>
