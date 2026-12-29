@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>S.A.R.R Live Demo — Sarr Studios</title>
+  <meta name="description" content="Interactive S.A.R.R dashboard demo with simulated data and dummy camera feeds. No Home Assistant required.">
+  <meta name="theme-color" content="#030a0d">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <style>
+    :root{--bg:#030a0d;--panel:#07161c;--ink:#e8fffb;--dim:#8db8b3;--teal:#3ee9d0;--amber:#facc15;--red:#ff5252;--line:rgba(62,233,208,.18)}
+    *{box-sizing:border-box}
+    html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+    body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
+    a{color:var(--teal);text-decoration:none}
+    button{font-family:inherit}
+    .demo-bar{height:52px;flex:none;display:flex;align-items:center;gap:16px;padding:0 18px;background:rgba(3,10,13,.94);border-bottom:1px solid var(--line);position:relative;z-index:30}
+    .brand{display:flex;align-items:center;gap:9px;font-weight:800;letter-spacing:2px;font-size:13px;color:var(--ink);white-space:nowrap}
+    .brand:hover{text-decoration:none}
+    .brand img{width:28px;height:28px;border-radius:7px}
+    .demo-badge{display:inline-flex;align-items:center;gap:8px;margin:0 auto;font:700 11px ui-monospace,'DejaVu Sans Mono','SFMono-Regular',Consolas,monospace;letter-spacing:.9px;color:var(--teal);border:1px solid rgba(62,233,208,.38);background:rgba(62,233,208,.08);border-radius:999px;padding:6px 14px;white-space:nowrap}
+    .demo-badge i{width:7px;height:7px;border-radius:50%;background:var(--teal);box-shadow:0 0 8px var(--teal);animation:demoPulse 1.6s infinite;flex:none}
+    @keyframes demoPulse{0%,100%{opacity:1}50%{opacity:.25}}
+    .demo-links{display:flex;align-items:center;gap:14px;font-size:13px;white-space:nowrap}
+    .demo-links a,.demo-linkbtn{color:var(--dim);background:none;border:0;font-size:13px;cursor:pointer;padding:0}
+    .demo-links a:hover,.demo-linkbtn:hover{color:var(--teal)}
+    #demo-stage{position:relative;flex:1 1 auto;height:calc(100dvh - 52px);min-height:460px;overflow:hidden;background:#020609}
+    sarr-hud-card{display:block;width:100%;height:100%}
+
+    /* modals */
+    .demo-modal{position:fixed;inset:0;z-index:100;background:rgba(1,6,8,.74);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:18px}
+    .demo-modal[hidden]{display:none}
+    .demo-dialog{position:relative;width:min(100%,470px);background:linear-gradient(180deg,#0a2027,#05161c);border:1px solid var(--line);border-radius:16px;padding:24px 24px 20px;box-shadow:0 24px 80px rgba(0,0,0,.6);max-height:90dvh;overflow:auto}
+    .demo-x{position:absolute;top:10px;right:12px;background:none;border:0;color:var(--dim);font-size:26px;line-height:1;cursor:pointer;padding:4px 8px;border-radius:8px}
+    .demo-x:hover{color:var(--ink);background:rgba(62,233,208,.08)}
+    .eyebrow-tag{font:700 10.5px ui-monospace,'DejaVu Sans Mono',monospace;letter-spacing:1.2px;color:var(--teal)}
+    .demo-dialog h3{margin:6px 0 4px;font-size:23px;letter-spacing:-.2px}
+    #entityState{font:700 13px ui-monospace,'DejaVu Sans Mono',monospace;letter-spacing:.7px;color:var(--amber);margin-bottom:14px}
+    .attrs{border-top:1px solid rgba(62,233,208,.12);padding-top:12px;display:flex;flex-direction:column;gap:7px}
+    .attr-row{display:flex;justify-content:space-between;gap:14px;font:12px ui-monospace,'DejaVu Sans Mono',monospace}
+    .attr-k{color:var(--dim);flex:none}
+    .attr-v{color:var(--ink);text-align:right;word-break:break-word}
+    .demo-note{margin-top:14px;font-size:11.5px;color:var(--dim);letter-spacing:.3px}
+    .help-list{margin:12px 0 0;padding-left:20px;color:var(--dim);font-size:14px;line-height:1.6}
+    .help-list li{margin-bottom:7px}
+    .help-list b{color:var(--ink);font-weight:700}
+
+    /* dummy camera feed */
+    #feedModal .feedbox{position:relative;width:min(100%,1060px);background:#07161c;border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 24px 90px rgba(0,0,0,.65)}
+    .feed-head{display:flex;align-items:center;gap:10px;padding:11px 16px;border-bottom:1px solid rgba(62,233,208,.12)}
+    .feed-head .feed-dot{width:8px;height:8px;border-radius:50%;background:#38bdf8;box-shadow:0 0 8px #38bdf8;flex:none}
+    #feedTitle{font-weight:700;letter-spacing:.4px;font-size:15px}
+    .feed-clearly{margin-left:auto;font:700 9.5px ui-monospace,'DejaVu Sans Mono',monospace;letter-spacing:1px;color:var(--amber);border:1px solid rgba(250,204,21,.4);background:rgba(250,204,21,.08);border-radius:999px;padding:4px 9px;white-space:nowrap}
+    .feed-head .demo-x{position:static;margin-left:2px;font-size:24px}
+    .feed-tabs{display:flex;gap:6px;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid rgba(62,233,208,.10)}
+    .feed-tab{font:700 10.5px ui-monospace,'DejaVu Sans Mono',monospace;letter-spacing:.7px;color:var(--dim);background:rgba(4,18,24,.8);border:1px solid rgba(62,233,208,.18);border-radius:999px;padding:6px 11px;cursor:pointer;text-transform:uppercase}
+    .feed-tab span{opacity:.55;margin-right:6px}
+    .feed-tab:hover{color:var(--teal);border-color:rgba(62,233,208,.4)}
+    .feed-tab.active{color:#031014;background:var(--teal);border-color:var(--teal)}
+    .feed-tab.active span{opacity:.7}
+    .feed-screen{position:relative;background:#020609;aspect-ratio:16/9;max-height:60dvh;width:100%}
+    .feed-screen canvas{display:block;width:100%;height:100%}
+    .feed-scan{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(180deg,rgba(255,255,255,.035) 0 1px,transparent 1px 4px)}
+    .feed-tag{position:absolute;top:12px;left:14px;font:700 12px ui-monospace,'DejaVu Sans Mono',monospace;letter-spacing:1px;color:#e8fffb;text-shadow:0 1px 4px #000;background:rgba(0,0,0,.35);padding:4px 8px;border-radius:6px}
+    .feed-rec{position:absolute;top:12px;right:14px;font:700 12px ui-monospace,'DejaVu Sans Mono',monospace;letter-spacing:1px;color:#ffdada;text-shadow:0 1px 4px #000;background:rgba(0,0,0,.35);padding:4px 8px;border-radius:6px;display:flex;align-items:center;gap:6px}
+    .feed-rec i{width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 8px var(--red);animation:demoPulse 1.2s infinite}
+    .feed-stamp{position:absolute;bottom:12px;left:14px;font:600 12px ui-monospace,'DejaVu Sans Mono',monospace;color:#cfe;letter-spacing:.8px;text-shadow:0 1px 4px #000}
+    .feed-notreal{position:absolute;bottom:12px;right:14px;font:700 10.5px ui-monospace,'DejaVu Sans Mono',monospace;letter-spacing:1px;color:var(--amber);text-shadow:0 1px 4px #000}
+    .feed-foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 16px;border-top:1px solid rgba(62,233,208,.10);font:11px ui-monospace,'DejaVu Sans Mono',monospace;color:var(--dim)}
+
+    /* simulated-event toast */
+    #demoToast{position:fixed;left:18px;bottom:18px;z-index:120;max-width:min(90vw,390px);padding:10px 14px;border-radius:11px;background:rgba(6,24,30,.94);border:1px solid rgba(250,204,21,.42);color:#fff3c9;font:600 12px ui-monospace,'DejaVu Sans Mono',monospace;letter-spacing:.4px;box-shadow:0 10px 30px rgba(0,0,0,.5);opacity:0;transform:translateY(8px);transition:opacity .25s,transform .25s;pointer-events:none}
+    #demoToast.show{opacity:1;transform:none}
+
+    @media (max-width:760px){
+      .demo-bar{gap:8px;padding:0 10px}
+      .brand span{display:none}
+      .demo-badge{font-size:9.5px;padding:5px 9px;letter-spacing:.6px}
+      .demo-links{gap:10px;font-size:12px}
+      .demo-links .hide-sm{display:none}
+      .feed-clearly{display:none}
+    }
+  </style>
+</head>
+<body>
+  <header class="demo-bar">
+    <a class="brand" href="../" aria-label="Back to Sarr Studios"><img src="../assets/favicon.svg" alt=""><span>SARR STUDIOS</span></a>
+    <span class="demo-badge"><i></i>LIVE DEMO · SIMULATED DATA</span>
+    <nav class="demo-links">
+      <button id="helpBtn" class="demo-linkbtn" type="button">What to try</button>
+      <a class="hide-sm" href="../">← Website</a>
+    </nav>
+  </header>
+
+  <main id="demo-stage">
+    <sarr-hud-card id="hud"></sarr-hud-card>
+  </main>
+
+  <div id="demoToast" role="status" aria-live="polite"></div>
+
+  <!-- Entity details dialog -->
+  <div class="demo-modal" id="entityModal" hidden>
+    <div class="demo-dialog" role="dialog" aria-modal="true" aria-labelledby="entityName">
+      <button class="demo-x" type="button" data-close aria-label="Close">×</button>
+      <div class="eyebrow-tag" id="entityDomain">DEMO ENTITY</div>
+      <h3 id="entityName">Entity</h3>
+      <div id="entityState">—</div>
+      <div class="attrs" id="entityAttrs"></div>
+      <div class="demo-note">Simulated demo entity — not connected to Home Assistant or any real device.</div>
+    </div>
+  </div>
+
+  <!-- Dummy camera feed dialog -->
+  <div class="demo-modal" id="feedModal" hidden>
+    <div class="feedbox" role="dialog" aria-modal="true" aria-label="Demo camera feed">
+      <div class="feed-head">
+        <span class="feed-dot"></span>
+        <span id="feedTitle">Front Door</span>
+        <span class="feed-clearly">DEMO FEED · NOT A REAL CAMERA</span>
+        <button class="demo-x" type="button" data-close aria-label="Close">×</button>
+      </div>
+      <div class="feed-tabs" id="feedTabs"></div>
+      <div class="feed-screen">
+        <canvas id="feedCanvas" width="960" height="540"></canvas>
+        <div class="feed-scan"></div>
+        <div class="feed-tag" id="feedTag">CAM 01</div>
+        <div class="feed-rec"><i></i>REC · DEMO</div>
+        <div class="feed-stamp" id="feedStamp">—</div>
+        <div class="feed-notreal">PLACEHOLDER SCENE</div>
+      </div>
+      <div class="feed-foot"><span id="feedEntity">camera.front_door</span><span>Simulated feed for demo purposes only</span></div>
+    </div>
+  </div>
+
+  <!-- Help dialog -->
+  <div class="demo-modal" id="helpModal" hidden>
+    <div class="demo-dialog" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+      <button class="demo-x" type="button" data-close aria-label="Close">×</button>
+      <div class="eyebrow-tag">S.A.R.R LIVE DEMO</div>
+      <h3 id="helpTitle">What to try</h3>
+      <ul class="help-list">
+        <li><b>Switch floors:</b> click 1ST FL, 2ND FL, ATTIC, or BSMT above the floor plan.</li>
+        <li><b>Move around:</b> drag the floor plan to pan, scroll or pinch to zoom. <b>TOP</b> switches the view; <b>RESET</b> recenters.</li>
+        <li><b>Lights:</b> click a bulb marker on the plan to turn that room light on or off.</li>
+        <li><b>Doors &amp; windows:</b> hover for status; click to bypass. Use the bypass list or CLEAR ALL to clear it.</li>
+        <li><b>Sensors:</b> click any marker, safety row, room row, thermostat, or lock to open its demo entity card.</li>
+        <li><b>Cameras:</b> click a camera row to open its placeholder feed (five fake feeds — nothing real).</li>
+        <li><b>Fan:</b> use the Living Room Fan button at the bottom-left of the plan.</li>
+        <li><b>It runs itself:</b> doors and windows open and close, occupancy flips, thermostats drift, and PC vitals move on a timer.</li>
+      </ul>
+      <div class="demo-note">Everything here is simulated. No Home Assistant, no network, no real cameras or sensors.</div>
+    </div>
+  </div>
+
+  <script src="hud-card.js"></script>
+  <script src="demo.js"></script>
+</body>
+</html>
