@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Frigate alert reliability: a 10-day field report — Sarr Studios</title>
+  <meta name="description" content="We reviewed 355 Frigate camera alerts from a 10.2-day window. 18 were confirmed false positives (5.1%); daytime was 1.1% and night was 16.5%.">
+  <meta name="theme-color" content="#030a0d">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="../index.html" style="text-decoration:none">
+      <img src="../assets/favicon.svg" alt="Sarr Studios shield">
+      <span>SARR STUDIOS</span>
+    </a>
+    <nav>
+      <a href="../index.html#voice">Sarr Voice</a>
+      <a href="../index.html#book">Book</a>
+      <a href="../index.html#home">Home Assistant</a>
+      <a href="../demo/">Live demo</a>
+      <a href="../index.html#contact">Contact</a>
+    </nav>
+  </div>
+</header>
+
+<main class="report">
+  <div class="wrap">
+    <div class="eyebrow">Field notes · Frigate / Home Assistant</div>
+    <h1>Frigate alert reliability: a 10-day field report</h1>
+    <p class="muted" style="margin:0 0 22px">Sarr Studios · December 29, 2026</p>
+
+    <p class="lede">We reviewed every camera alert from a Frigate NVR over 10.2 days — 355 alerts in total. 18 were confirmed false positives (5.1%), with 6 more too ambiguous to call (6.8% worst case). Almost all of the error was at night: daytime false alerts ran 1.1%, while night ran 16.5%.</p>
+
+    <div class="metric-grid">
+      <div class="metric"><div class="num">355</div><div class="lbl">Alerts reviewed</div></div>
+      <div class="metric"><div class="num">5.1<span>%</span></div><div class="lbl">Confirmed false · 18 / 355</div></div>
+      <div class="metric"><div class="num">6.8<span>%</span></div><div class="lbl">Worst case · incl. 6 uncertain</div></div>
+      <div class="metric"><div class="num">4,699</div><div class="lbl">Review items · 4,344 detections + 355 alerts</div></div>
+    </div>
+
+    <h2>Setup and method</h2>
+    <p>This is a single home deployment: five IP cameras feeding Frigate, with Home Assistant handling alerts. The cameras cover a doorbell, a wide-angle backyard view, a driveway/gate view, a front yard, and a side porch.</p>
+    <p>Alerts are only pushed when Frigate creates a review item of alert severity. Before a notification goes out, a local language model running on the PC's NPU (no cloud) writes a short title, summary, and scene description.</p>
+    <p>For the review, we went through the thumbnail for every one of the 355 alerts in batches, with AI assistance, and kept conservative labels:</p>
+    <ul>
+      <li><strong>Confirmed false</strong> — the thumbnail clearly did not support the alert (weather, reflections, an empty scene, a mislabel such as an animal flagged as a person).</li>
+      <li><strong>Uncertain</strong> — too dark or obscured to tell either way. These are counted separately and included only in the “worst case” figure.</li>
+      <li>Everything else was counted as a true alert.</li>
+    </ul>
+    <div class="note-box">
+      <p><strong>Alerts are not detections.</strong> Raw object detections are a poor measure of notification noise — 753 car detection fragments in one day on the backyard camera were mostly real passing or parked cars split across frames. The 355 alerts are the meaningful number for “how often does this thing bother me?”</p>
+    </div>
+
+    <h2>Results</h2>
+    <p>Across the full 10.2-day window (December 19–29, 2026): <strong>18 confirmed false alerts out of 355 (5.1%)</strong>, with 6 uncertain. Counting all six uncertain alerts as false would put the worst case at <strong>24 / 355 (6.8%)</strong>.</p>
+
+    <h3>By camera</h3>
+    <div class="table-wrap">
+      <table class="report-table">
+        <thead><tr><th>Camera</th><th>Alerts</th><th>Confirmed false</th><th>Uncertain</th><th>Confirmed false rate</th></tr></thead>
+        <tbody>
+          <tr><td>Backyard</td><td>198</td><td>5</td><td>1</td><td>2.5%</td></tr>
+          <tr><td>Driveway / Gate</td><td>94</td><td>8</td><td>5</td><td>8.5%</td></tr>
+          <tr><td>Doorbell</td><td>41</td><td>5</td><td>0</td><td>12.2%</td></tr>
+          <tr><td>Front yard</td><td>17</td><td>0</td><td>0</td><td>0.0%</td></tr>
+          <tr><td>Side porch</td><td>5</td><td>0</td><td>0</td><td>0.0%</td></tr>
+          <tr class="hl"><td>All cameras</td><td>355</td><td>18</td><td>6</td><td>5.1%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>The backyard camera produced the most alerts by far but had a low false rate (2.5%). All five doorbell false alerts came from a single evening cluster; the rest of the window it was clean.</p>
+
+    <h3>By light</h3>
+    <div class="table-wrap">
+      <table class="report-table">
+        <thead><tr><th>Window</th><th>Alerts</th><th>Confirmed false</th><th>Uncertain</th><th>Confirmed false rate</th></tr></thead>
+        <tbody>
+          <tr><td>Day (07:30–17:00)</td><td>264</td><td>3</td><td>4</td><td>1.1%</td></tr>
+          <tr><td>Night</td><td>91</td><td>15</td><td>2</td><td>16.5%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>That is the main finding: once the sun is up, false alerts are rare. At night, the wide-angle outdoor cameras account for almost all of the noise. The false alerts we saw were the usual hard cases — rain streaks across the lens, headlights and reflections, low-light phantom “person” labels, and at least one dog classified as a person.</p>
+
+    <h3>One-day severe weather snapshot</h3>
+    <p>During a 24-hour nor’easter window inside the study period, the system logged 793 review items and 35 alerts. Four of the 35 were confirmed false (11.4%) plus one uncertain (14.3% worst case). By camera: backyard 18 alerts, doorbell 9, driveway/gate 8. That is two to three times the overall false-alert rate, driven by rain and wind — consistent with the night/weather failure pattern above.</p>
+
+    <h2>Description quality and speed</h2>
+    <p>272 of the 355 alerts had generated description metadata (the feature was not fully enabled for the first days of the window, so the daily description counts before December 21 should not be read as failures). Among the 272 alerts with metadata:</p>
+    <ul>
+      <li><strong>Title length:</strong> 3–13 words, median 7</li>
+      <li><strong>Short summary:</strong> 12–28 words, median 20</li>
+      <li><strong>Scene description:</strong> 34–109 words, median 72</li>
+      <li>No truncated outputs were observed, and the generated descriptions were accurate in the alerts we checked.</li>
+      <li><strong>Generation speed:</strong> roughly 9.3–9.6 tokens per second on the NPU (225–373 output tokens), about 24–40 seconds of decode plus 5–12 seconds of prefill per summary.</li>
+    </ul>
+    <p>In the nor’easter snapshot, 28 of 35 alerts (80%) had a description. The 7 missing ones were not a model-quality problem: the prompt grew to 10k–21k tokens against an 8,192-token context window, so the request failed. Lowering the advertised context size to 4,096 reduces the frame count, keeps prompts inside the window, and cuts prefill time. That is the one change made as a direct result of this review.</p>
+
+    <h2>Limits</h2>
+    <ul>
+      <li>One home, one camera layout, 10.2 days of history, and one winter week — not a benchmark or a claim about other setups.</li>
+      <li>Labels come from reviewing alert thumbnails, not from re-watching full recordings; “uncertain” is kept separate for that reason.</li>
+      <li>Weather and season matter a lot. A rainy winter week with a wide-angle backyard camera is close to worst-case conditions for false alerts.</li>
+      <li>Raw footage, thumbnails, and event-level details are not published for privacy reasons.</li>
+    </ul>
+
+    <h2>What I’d tell another Frigate user</h2>
+    <p>Separate detections from alerts, and measure alerts over more than one day. Tune zones and masks first; on our setup the remaining errors are concentrated in night, rain, and wide-angle views. A local review pass before push notifications is worth the latency: most routine daytime alerts are clean, and the summaries are too. If you collect similar numbers, compare them against these — more public field data would make it easier for everyone to tell “normal” from “needs tuning.”</p>
+
+    <div class="report-back"><a href="../index.html#home">← Back to Sarr Studios</a></div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap" style="width:100%">
+    <div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap">
+      <span>© 2026 Sarr Studios. All rights reserved.</span>
+      <span><a href="../demo/">Live demo</a> · <a href="../privacy.html">Privacy policy</a> · <a href="mailto:contact@sarrstudios.com">Contact</a></span>
+    </div>
+    <p class="disclaimer">Sarr Studios is not affiliated with, sponsored by, or endorsed by X-Sense, Reolink, Home Assistant, Frigate, Ecobee, or any other third-party brand mentioned. All product names and trademarks belong to their respective owners.</p>
+  </div>
+</footer>
+</body>
+</html>
