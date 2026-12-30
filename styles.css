@@ -196,3 +196,26 @@ table.report-table{width:100%;border-collapse:collapse;font-size:14px;min-width:
 .dash-legend .pin{flex:none;width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(62,233,208,.5);color:var(--teal);font:800 10.5px ui-monospace,"DejaVu Sans Mono",monospace;margin-top:1px}
 .dash-legend strong{color:var(--ink);font-weight:600}
 @media(max-width:700px){.dash-pin{width:18px;height:18px;font-size:9.5px;border-width:1px}.dash-legend{grid-template-columns:1fr}}
+
+/* Dashboard suite gallery */
+.suite{margin-top:24px}
+.suite-head{margin-bottom:16px}
+.suite-head h3{font-size:19px;margin:0 0 6px}
+.suite-head .muted{margin:0;max-width:780px;font-size:14px}
+.suite-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.suite-card{margin:0;background:linear-gradient(180deg,rgba(10,32,39,.85),rgba(5,17,22,.9));border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;min-width:0}
+.suite-shot{overflow:hidden;border-radius:11px;border:1px solid rgba(62,233,208,.18);background:#040c0f}
+.suite-shot img{display:block;width:100%;height:auto}
+.suite-card figcaption{padding:12px 4px 2px;display:flex;flex-direction:column;gap:5px}
+.suite-card figcaption strong{font-size:15.5px;color:var(--ink);letter-spacing:.1px}
+.suite-card figcaption span{color:var(--dim);font-size:13.5px;line-height:1.5}
+.suite-card-mobile{grid-column:1 / -1;display:grid;grid-template-columns:230px 1fr;gap:24px;align-items:center;padding:18px 22px}
+.suite-card-mobile .suite-shot{max-width:230px;margin:0 auto;border-radius:20px;border-color:rgba(62,233,208,.28);box-shadow:0 16px 44px rgba(0,0,0,.5)}
+.suite-card-mobile figcaption{padding:0}
+.suite-card-mobile figcaption strong{font-size:18px}
+.suite-card-mobile figcaption span{font-size:14.5px;max-width:620px}
+@media(max-width:900px){
+  .suite-grid{grid-template-columns:1fr}
+  .suite-card-mobile{grid-template-columns:1fr;gap:16px;justify-items:center;text-align:center}
+  .suite-card-mobile .suite-shot{max-width:210px}
+}
