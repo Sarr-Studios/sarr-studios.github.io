@@ -401,6 +401,7 @@
   function closeFeed() {
     feedModal.hidden = true;
     if (feedRaf) { cancelAnimationFrame(feedRaf); feedRaf = 0; }
+    if (/^#feed=/.test(location.hash)) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
   }
   feedModal.addEventListener('click', (ev) => {
     const tab = ev.target.closest('[data-cam]');
@@ -408,13 +409,14 @@
       feedId = tab.dataset.cam;
       buildFeedTabs();
       setFeedHeader(feedId);
+      try { history.replaceState(null, '', '#feed=' + feedId.split('.')[1]); } catch (e) {}
     }
   });
 
   function feedLoop(ts) {
     if (feedModal.hidden) { feedRaf = 0; return; }
     const t = ts / 1000;
-    drawScene(feedCtx, 960, 540, t, feedId);
+    drawScene(feedCtx, 1280, 720, t, feedId);
     const d = new Date();
     let hr = d.getHours() % 12; if (hr === 0) hr = 12;
     const stamp = `${pad2(d.getMonth() + 1)}/${pad2(d.getDate())}/${d.getFullYear()} ${pad2(hr)}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())} ${d.getHours() >= 12 ? 'PM' : 'AM'}`;
@@ -434,261 +436,822 @@
     g.addColorStop(0, color); g.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
   }
+  function glowEllipse(ctx, x, y, rx, ry, color) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(1, ry / rx);
+    glow(ctx, 0, 0, rx, color); ctx.restore();
+  }
+  function poly(ctx, pts, fill) {
+    ctx.beginPath();
+    pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+    ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+  }
+  function line(ctx, x1, y1, x2, y2, color, w) {
+    ctx.strokeStyle = color; ctx.lineWidth = w;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  }
+  function seeded(seed) { let s = seed >>> 0; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }
+  const STARS = (() => { const r = seeded(211), a = []; for (let i = 0; i < 120; i++) a.push([r(), r() * 0.48, 0.5 + r() * 1.5, 0.25 + r() * 0.6, r() * 6.28]); return a; })();
+  const grainCv = document.createElement('canvas'); grainCv.width = 256; grainCv.height = 144;
+  (() => {
+    const c = grainCv.getContext('2d'); const im = c.createImageData(256, 144);
+    for (let i = 0; i < im.data.length; i += 4) {
+      const v = (Math.random() * 255) | 0;
+      im.data[i] = v; im.data[i + 1] = v; im.data[i + 2] = v; im.data[i + 3] = 20;
+    }
+    c.putImageData(im, 0, 0);
+  })();
+  const grainPatterns = new WeakMap();
+  function grain(ctx, W, H) {
+    let pat = grainPatterns.get(ctx);
+    if (!pat) { pat = ctx.createPattern(grainCv, 'repeat'); grainPatterns.set(ctx, pat); }
+    const ox = (Math.random() * 256) | 0, oy = (Math.random() * 144) | 0;
+    ctx.save(); ctx.translate(-ox, -oy); ctx.fillStyle = pat; ctx.fillRect(ox, oy, W, H); ctx.restore();
+  }
   function vignette(ctx, W, H) {
-    const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.25, W / 2, H / 2, W * 0.66);
-    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.58)');
+    const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.28, W / 2, H / 2, W * 0.64);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.72, 'rgba(0,0,0,.16)'); g.addColorStop(1, 'rgba(0,0,0,.6)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   }
-  function grain(ctx, W, H, n, alpha) {
-    for (let i = 0; i < n; i++) {
-      ctx.fillStyle = `rgba(200,255,245,${Math.random() * alpha})`;
-      ctx.fillRect(Math.random() * W, Math.random() * H, 2, 1);
+  function skyGrad(ctx, W, H, stops, h) {
+    const hh = H * (h || 0.6);
+    const g = ctx.createLinearGradient(0, 0, 0, hh);
+    stops.forEach(([o, c]) => g.addColorStop(o, c));
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, hh);
+  }
+  function drawStars(ctx, W, H, t, maxY) {
+    for (const [fx, fy, r, a, ph] of STARS) {
+      if (fy > maxY) continue;
+      const tw = a * (0.62 + 0.38 * Math.sin(t * 1.6 + ph));
+      ctx.fillStyle = `rgba(208,244,244,${tw})`;
+      ctx.beginPath(); ctx.arc(fx * W, fy * H, r, 0, Math.PI * 2); ctx.fill();
     }
   }
-  function drawCat(ctx, x, y, s, color, t, face) {
+  function drawMoon(ctx, x, y, r) {
+    glow(ctx, x, y, r * 6, 'rgba(170,235,235,.15)');
+    glow(ctx, x, y, r * 2.4, 'rgba(210,248,248,.22)');
+    ctx.fillStyle = 'rgba(224,248,246,.92)'; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(158,205,204,.45)';
+    ctx.beginPath(); ctx.arc(x - r * 0.28, y - r * 0.2, r * 0.22, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x + r * 0.3, y + r * 0.12, r * 0.16, 0, Math.PI * 2); ctx.fill();
+  }
+  function drawClouds(ctx, W, H, t, yBand, alpha) {
+    for (let i = 0; i < 4; i++) {
+      const cx = ((i * 0.31 + t * 0.006 * (1 + i * 0.3)) % 1.3 - 0.15) * W;
+      const cy = H * (yBand + i * 0.035);
+      ctx.fillStyle = `rgba(150,215,215,${alpha * (0.6 + 0.4 * Math.sin(i * 2.1 + 1))})`;
+      ctx.beginPath(); ctx.ellipse(cx, cy, W * (0.14 + i * 0.03), H * 0.018, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(cx + W * 0.06, cy - H * 0.012, W * (0.09 + i * 0.015), H * 0.014, 0, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  function treeLine(ctx, W, H, baseY, color, seed, amp) {
+    const r = seeded(seed);
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.moveTo(0, H); ctx.lineTo(0, baseY * H);
+    let x = 0;
+    while (x < W) {
+      const w = W * (0.02 + r() * 0.035);
+      const h = H * (0.03 + r() * 0.09) * (amp || 1);
+      ctx.quadraticCurveTo(x + w * 0.5, baseY * H - h, x + w, baseY * H - h * 0.25);
+      x += w;
+    }
+    ctx.lineTo(W, baseY * H); ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+  }
+  function drawCat(ctx, x, y, s, color, t, face, eye) {
     ctx.save();
     ctx.translate(x, y);
-    ctx.scale(face || 1, 1);
-    ctx.scale(s, s);
-    ctx.fillStyle = color;
-    ctx.beginPath(); ctx.ellipse(0, -16, 23, 11, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(24, -27, 9, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(19, -33); ctx.lineTo(21, -44); ctx.lineTo(27, -35); ctx.closePath(); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(27, -34); ctx.lineTo(31, -43); ctx.lineTo(34, -30); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = color; ctx.lineWidth = 4; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(-22, -18); ctx.quadraticCurveTo(-38, -25 + Math.sin(t * 4) * 7, -34, -41 + Math.sin(t * 4) * 6); ctx.stroke();
-    for (const lx of [-14, -5, 9, 17]) ctx.fillRect(lx, -10, 4, 12);
+    ctx.scale((face || 1) * s, s);
+    const gait = Math.sin(t * 7) * 3.2;
+    ctx.fillStyle = color; ctx.strokeStyle = color;
+    // tail
+    ctx.lineWidth = 4.5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-22, -26); ctx.bezierCurveTo(-40, -30, -48, -50 + Math.sin(t * 3) * 6, -36, -60 + Math.sin(t * 3) * 5); ctx.stroke();
+    // legs
+    ctx.fillRect(-18, -14, 5.5, 14 + gait * 0.5);
+    ctx.fillRect(-8, -14, 5.5, 14 - gait * 0.5);
+    ctx.fillRect(8, -14, 5.5, 14 - gait * 0.5);
+    ctx.fillRect(16, -14, 5.5, 14 + gait * 0.5);
+    // body, haunch, chest, head
+    ctx.beginPath(); ctx.ellipse(-2, -24, 25, 11.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(-15, -24, 12, 11, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(17, -26, 10, 11.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(25, -38, 9, 0, Math.PI * 2); ctx.fill();
+    // ears
+    ctx.beginPath(); ctx.moveTo(19, -44); ctx.lineTo(20, -54); ctx.lineTo(28, -46); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(27, -46); ctx.lineTo(33, -53); ctx.lineTo(34, -42); ctx.closePath(); ctx.fill();
+    if (eye) {
+      ctx.fillStyle = eye;
+      ctx.beginPath(); ctx.arc(23, -39, 1.5, 0, Math.PI * 2); ctx.arc(29, -38.5, 1.5, 0, Math.PI * 2); ctx.fill();
+    }
     ctx.restore();
   }
 
-  // ---- Front Door: porch at night, porch light, occasional cat ----
+  // Front Door: elevated corner mount under the porch eave, looking down at the door and deck
   function sceneFrontDoor(ctx, W, H, t) {
-    let g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, '#0b2226'); g.addColorStop(1, '#061114');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    ctx.strokeStyle = 'rgba(140,220,210,.05)'; ctx.lineWidth = 2;
-    for (let y = 30; y < H * 0.78; y += 44) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
-    const flick = 0.9 + 0.08 * Math.sin(t * 6.3) + (Math.random() < 0.03 ? -0.3 : 0);
-    glow(ctx, W * 0.30, H * 0.15, 230 * flick, 'rgba(255,196,96,.30)');
-    ctx.fillStyle = `rgba(255,214,138,${flick})`; ctx.beginPath(); ctx.arc(W * 0.30, H * 0.15, 12, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#0d262a'; ctx.fillRect(W * 0.30 - 16, H * 0.05, 32, H * 0.10);
-    // porch floor
-    const fy = H * 0.78;
-    g = ctx.createLinearGradient(0, fy, 0, H); g.addColorStop(0, '#0c1e1f'); g.addColorStop(1, '#050e10');
-    ctx.fillStyle = g; ctx.fillRect(0, fy, W, H - fy);
-    ctx.strokeStyle = 'rgba(150,220,210,.06)';
-    for (let x = 0; x <= W; x += 90) { ctx.beginPath(); ctx.moveTo(x, fy); ctx.lineTo(x - 30, H); ctx.stroke(); }
-    // door
-    const dx = W * 0.56, dy = H * 0.20, dw = W * 0.20, dh = H * 0.58;
-    fillRR(ctx, dx - 12, dy - 12, dw + 24, dh + 12, 6, '#0b2024');
-    fillRR(ctx, dx, dy, dw, dh, 4, '#143338');
-    ctx.strokeStyle = 'rgba(160,230,220,.17)'; ctx.lineWidth = 2;
-    ctx.strokeRect(dx + 18, dy + 22, dw - 36, dh * 0.32);
-    ctx.strokeRect(dx + 18, dy + dh * 0.42, dw - 36, dh * 0.44);
-    ctx.fillStyle = '#f2c46b'; ctx.beginPath(); ctx.arc(dx + dw - 20, dy + dh * 0.52, 6, 0, Math.PI * 2); ctx.fill();
-    // steps + mat
-    ctx.fillStyle = '#0a1a1c'; ctx.fillRect(W * 0.18, H * 0.86, W * 0.40, H * 0.05);
-    ctx.fillStyle = '#081416'; ctx.fillRect(W * 0.14, H * 0.91, W * 0.48, H * 0.05);
-    ctx.fillStyle = '#061012'; ctx.fillRect(W * 0.10, H * 0.96, W * 0.56, H * 0.04);
-    fillRR(ctx, W * 0.26, H * 0.80, W * 0.22, H * 0.045, 4, '#1c2e2b');
-    // plant
-    const sway = Math.sin(t * 1.2) * 7;
-    ctx.fillStyle = '#0f2320'; ctx.fillRect(W * 0.08, H * 0.68, W * 0.05, H * 0.16);
-    ctx.fillStyle = '#12322a';
+    skyGrad(ctx, W, H, [[0, '#04101a'], [1, '#0a2027']], 0.34);
+    drawStars(ctx, W, H, t, 0.18);
+    drawMoon(ctx, W * 0.10, H * 0.09, H * 0.028);
+
+    // yard beyond the porch railing (left)
+    ctx.fillStyle = '#07171a'; ctx.fillRect(0, H * 0.16, W * 0.40, H * 0.36);
+    for (let x = -12; x < W * 0.40; x += W * 0.034) {
+      ctx.fillStyle = '#0a1e20'; ctx.fillRect(x, H * 0.20, W * 0.026, H * 0.34);
+      ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillRect(x + W * 0.026, H * 0.20, 4, H * 0.34);
+    }
+    ctx.fillStyle = '#0c2224'; ctx.fillRect(0, H * 0.22, W * 0.40, 7); ctx.fillRect(0, H * 0.34, W * 0.40, 7);
+    let yg = ctx.createLinearGradient(0, H * 0.50, 0, H * 0.90);
+    yg.addColorStop(0, '#0a1f19'); yg.addColorStop(1, '#061310');
+    poly(ctx, [[0, H * 0.50], [W * 0.37, H * 0.50], [W * 0.37, H * 0.62], [0, H * 0.88]], yg);
+    // hedge row along the fence base
     for (let i = 0; i < 5; i++) {
-      const ang = -1.2 + i * 0.32;
-      ctx.beginPath(); ctx.ellipse(W * 0.105 + Math.cos(ang) * 46, H * 0.67 + Math.sin(ang) * 54, 34, 10, ang + sway * 0.02, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#08160f';
+      ctx.beginPath(); ctx.ellipse(W * (0.04 + i * 0.075), H * 0.505, W * 0.05, H * 0.032, 0, 0, Math.PI * 2); ctx.fill();
     }
-    // cat crossing the porch
-    const period = 15, ph = (t % period) / period;
-    if (ph > 0.08 && ph < 0.62) {
-      const cx = W * (0.02 + ((ph - 0.08) / 0.54) * 0.82);
-      drawCat(ctx, cx, H * 0.875, 0.95, '#02090b', t, 1);
-    }
-    grain(ctx, W, H, 18, 0.05);
-    vignette(ctx, W, H);
-  }
 
-  // ---- Driveway: street, tree, passing car, garage light ----
-  function sceneDriveway(ctx, W, H, t) {
-    let g = ctx.createLinearGradient(0, 0, 0, H * 0.6);
-    g.addColorStop(0, '#06161d'); g.addColorStop(1, '#0d2629');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    glow(ctx, W * 0.16, H * 0.16, 130, 'rgba(170,230,230,.14)');
-    ctx.fillStyle = 'rgba(205,245,245,.75)'; ctx.beginPath(); ctx.arc(W * 0.16, H * 0.16, 16, 0, Math.PI * 2); ctx.fill();
-    // tree
-    const sway = Math.sin(t * 0.9) * 9;
-    ctx.strokeStyle = '#040f12'; ctx.lineWidth = 16; ctx.beginPath(); ctx.moveTo(W * 0.10, H * 0.62); ctx.lineTo(W * 0.12, H * 0.26); ctx.stroke();
-    ctx.fillStyle = '#051316';
-    for (const [ox, oy, r] of [[0.06, 0.22, 70], [0.14, 0.16, 80], [0.19, 0.27, 60], [0.10, 0.31, 64]]) {
-      ctx.beginPath(); ctx.ellipse(W * ox + sway * (oy + 0.1), H * oy, r, r * 0.8, 0, 0, Math.PI * 2); ctx.fill();
+    // house wall; base line slopes down to the right because that side is closer to the camera
+    const base0 = (x) => H * (0.48 + (x / W) * 0.15);
+    const wallL = W * 0.34;
+    ctx.save();
+    ctx.beginPath(); ctx.moveTo(wallL, 0); ctx.lineTo(W, 0); ctx.lineTo(W, base0(W)); ctx.lineTo(wallL, base0(wallL)); ctx.closePath(); ctx.clip();
+    const wg = ctx.createLinearGradient(wallL, 0, W, H * 0.6);
+    wg.addColorStop(0, '#0a2227'); wg.addColorStop(0.55, '#0e2b30'); wg.addColorStop(1, '#0a2025');
+    ctx.fillStyle = wg; ctx.fillRect(wallL, 0, W - wallL, H * 0.7);
+    // siding lines parallel to the wall base
+    for (let i = -1; i < 16; i++) {
+      const yL = base0(wallL) - H * 0.235 - i * H * 0.036;
+      line(ctx, wallL, yL, W, yL + (base0(W) - base0(wallL)), 'rgba(0,0,0,.30)', 2);
+      line(ctx, wallL, yL + 2.5, W, yL + (base0(W) - base0(wallL)) + 2.5, 'rgba(160,230,220,.05)', 1.5);
     }
-    // road
-    ctx.fillStyle = '#0b1b1d'; ctx.fillRect(0, H * 0.60, W, H * 0.20);
-    ctx.strokeStyle = 'rgba(180,235,230,.14)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(0, H * 0.60); ctx.lineTo(W, H * 0.60); ctx.moveTo(0, H * 0.80); ctx.lineTo(W, H * 0.80); ctx.stroke();
-    ctx.strokeStyle = 'rgba(220,240,220,.18)'; ctx.setLineDash([26, 26]);
-    ctx.beginPath(); ctx.moveTo(0, H * 0.70); ctx.lineTo(W, H * 0.70); ctx.stroke(); ctx.setLineDash([]);
-    // passing car
-    const cp = (t % 10) / 10;
-    if (cp < 0.45) {
-      const cxp = W * (1.2 - (cp / 0.45) * 1.45), cy = H * 0.67;
-      glow(ctx, cxp + 135, cy, 130, 'rgba(255,240,190,.30)');
-      fillRR(ctx, cxp - 70, cy - 26, 150, 34, 10, '#040c0e');
-      fillRR(ctx, cxp - 30, cy - 48, 78, 28, 10, '#040c0e');
-      ctx.fillStyle = 'rgba(250,235,180,.95)'; ctx.beginPath(); ctx.arc(cxp + 70, cy - 8, 6, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(255,90,80,.8)'; ctx.beginPath(); ctx.arc(cxp - 70, cy - 8, 5, 0, Math.PI * 2); ctx.fill();
-    }
-    // driveway
-    ctx.fillStyle = '#0a191b';
-    ctx.beginPath(); ctx.moveTo(W * 0.38, H * 0.66); ctx.lineTo(W * 0.56, H * 0.66); ctx.lineTo(W * 0.64, H); ctx.lineTo(W * 0.12, H); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = 'rgba(170,230,225,.10)'; ctx.lineWidth = 2; ctx.stroke();
-    // garage
-    ctx.fillStyle = '#081719'; ctx.fillRect(W * 0.62, H * 0.34, W * 0.38, H * 0.50);
-    fillRR(ctx, W * 0.68, H * 0.48, W * 0.26, H * 0.34, 3, '#0e2427');
-    ctx.strokeStyle = 'rgba(160,225,220,.12)';
-    for (let i = 1; i < 5; i++) { const y = H * 0.48 + i * H * 0.34 / 5; ctx.beginPath(); ctx.moveTo(W * 0.68, y); ctx.lineTo(W * 0.94, y); ctx.stroke(); }
-    glow(ctx, W * 0.81, H * 0.385, 130, 'rgba(255,205,120,.20)');
-    ctx.fillStyle = 'rgba(255,215,140,.8)'; ctx.beginPath(); ctx.arc(W * 0.81, H * 0.385, 6, 0, Math.PI * 2); ctx.fill();
-    // mailbox
-    ctx.fillStyle = '#071315'; ctx.fillRect(W * 0.058, H * 0.72, W * 0.008, H * 0.2);
-    fillRR(ctx, W * 0.04, H * 0.70, W * 0.045, H * 0.045, 6, '#0b1b1d');
-    grain(ctx, W, H, 18, 0.05);
-    vignette(ctx, W, H);
-  }
+    ctx.restore();
+    // corner trim at the wall edge
+    ctx.fillStyle = '#102a2e'; ctx.fillRect(wallL - W * 0.014, 0, W * 0.028, base0(wallL));
+    ctx.fillStyle = 'rgba(180,240,230,.10)'; ctx.fillRect(wallL - W * 0.014, 0, W * 0.005, base0(wallL));
+    // base trim along the bottom of the wall
+    poly(ctx, [[wallL, base0(wallL) - H * 0.022], [W, base0(W) - H * 0.022], [W, base0(W)], [wallL, base0(wallL)]], '#102227');
 
-  // ---- Back Yard: fence, string lights, animal crossing the lawn ----
-  function sceneBackYard(ctx, W, H, t) {
-    let g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, '#071a20'); g.addColorStop(0.52, '#0a2022'); g.addColorStop(0.55, '#07181a'); g.addColorStop(1, '#061214');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    glow(ctx, W * 0.80, H * 0.15, 140, 'rgba(180,235,235,.16)');
-    ctx.fillStyle = 'rgba(210,245,245,.8)'; ctx.beginPath(); ctx.arc(W * 0.80, H * 0.15, 17, 0, Math.PI * 2); ctx.fill();
-    for (const [sx, sy] of [[0.12, 0.1], [0.32, 0.07], [0.5, 0.14], [0.64, 0.08], [0.92, 0.22]]) {
-      ctx.fillStyle = `rgba(210,245,245,${0.35 + 0.35 * Math.abs(Math.sin(t * 1.1 + sx * 20))})`;
-      ctx.beginPath(); ctx.arc(W * sx, H * sy, 2, 0, Math.PI * 2); ctx.fill();
+    // ---- door drawn as a perspective quad ----
+    const dTL = [W * 0.595, H * 0.085], dTR = [W * 0.815, H * 0.052], dBR = [W * 0.845, base0(W * 0.845) - H * 0.006], dBL = [W * 0.595, base0(W * 0.595) - H * 0.006];
+    const qp = (u, v) => {
+      const tx = dTL[0] + (dTR[0] - dTL[0]) * u, ty = dTL[1] + (dTR[1] - dTL[1]) * u;
+      const bx = dBL[0] + (dBR[0] - dBL[0]) * u, by = dBL[1] + (dBR[1] - dBL[1]) * u;
+      return [tx + (bx - tx) * v, ty + (by - ty) * v];
+    };
+    const qquad = (u0, v0, u1, v1, fill, stroke, lw) => {
+      const pts = [qp(u0, v0), qp(u1, v0), qp(u1, v1), qp(u0, v1)];
+      if (fill) poly(ctx, pts, fill);
+      if (stroke) {
+        ctx.strokeStyle = stroke; ctx.lineWidth = lw || 2; ctx.beginPath();
+        pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.stroke();
+      }
+    };
+    // door frame
+    qquad(-0.07, -0.035, 1.07, 1.02, '#1a3b40', 'rgba(190,240,230,.14)', 2);
+    // door slab
+    const dgr = ctx.createLinearGradient(dTL[0], dTL[1], dBR[0], dBR[1]);
+    dgr.addColorStop(0, '#1b4349'); dgr.addColorStop(0.5, '#153a40'); dgr.addColorStop(1, '#0f2d32');
+    qquad(0, 0, 1, 1, dgr);
+    // recessed panels
+    for (const [v0, v1] of [[0.06, 0.38], [0.47, 0.58], [0.64, 0.95]]) {
+      qquad(0.13, v0, 0.87, v1, 'rgba(0,0,0,.10)', 'rgba(0,0,0,.38)', 3);
+      qquad(0.16, v0 + 0.02, 0.84, v1 - 0.02, null, 'rgba(170,235,225,.14)', 2);
     }
-    // fence
-    ctx.fillStyle = '#0b1e20'; ctx.fillRect(0, H * 0.42, W, H * 0.20);
-    ctx.fillStyle = 'rgba(160,225,220,.10)'; ctx.fillRect(0, H * 0.46, W, 6); ctx.fillRect(0, H * 0.56, W, 6);
-    for (let x = 20; x < W; x += 46) { ctx.fillStyle = '#0c2225'; ctx.fillRect(x, H * 0.41, 26, H * 0.22); ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(x + 26, H * 0.41, 3, H * 0.22); }
-    // lawn
-    g = ctx.createLinearGradient(0, H * 0.62, 0, H); g.addColorStop(0, '#0a1d18'); g.addColorStop(1, '#06110f');
-    ctx.fillStyle = g; ctx.fillRect(0, H * 0.62, W, H * 0.38);
-    // string lights across the yard
-    ctx.strokeStyle = 'rgba(200,240,235,.13)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(0, H * 0.08);
-    for (let i = 1; i <= 24; i++) { const u = i / 24; ctx.lineTo(W * u, H * 0.08 + Math.sin(u * Math.PI) * H * 0.11); }
-    ctx.stroke();
-    for (let i = 1; i < 12; i++) {
-      const u = i / 12, x = W * u, y = H * 0.08 + Math.sin(u * Math.PI) * H * 0.11;
-      glow(ctx, x, y + 4, 26, 'rgba(255,205,110,.16)');
-      ctx.fillStyle = `rgba(255,214,130,${0.45 + 0.5 * Math.abs(Math.sin(t * 1.4 + i * 1.7))})`;
-      ctx.beginPath(); ctx.arc(x, y + 5, 5, 0, Math.PI * 2); ctx.fill();
-    }
-    // bushes
-    const sway = Math.sin(t * 1.1) * 5;
-    ctx.fillStyle = '#07140f';
-    for (const [bx, by, r] of [[0.08, 0.80, 86], [0.24, 0.86, 68], [0.90, 0.82, 92], [0.74, 0.88, 62]]) {
-      ctx.beginPath(); ctx.ellipse(W * bx + sway, H * by, r, r * 0.62, 0, 0, Math.PI * 2); ctx.fill();
-    }
-    // fox/cat crossing lawn
-    const period = 18, ph = (t % period) / period;
-    if (ph > 0.1 && ph < 0.68) {
-      const cx = W * (0.95 - ((ph - 0.1) / 0.58) * 0.85);
-      drawCat(ctx, cx, H * 0.83, 1.05, '#030c0d', t, -1);
-    }
-    // fireflies
-    for (let i = 0; i < 5; i++) {
-      const x = W * (0.2 + 0.6 * ((i * 0.37 + Math.sin(t * 0.3 + i) * 0.06 + 1) % 1));
-      const y = H * (0.68 + 0.14 * ((i * 0.53 + Math.sin(t * 0.5 + i * 2) * 0.3 + 1) % 1));
-      ctx.fillStyle = `rgba(210,255,150,${0.25 + 0.35 * Math.abs(Math.sin(t * 2 + i * 1.3))})`;
-      ctx.beginPath(); ctx.arc(x, y, 2.5, 0, Math.PI * 2); ctx.fill();
-    }
-    grain(ctx, W, H, 18, 0.05);
-    vignette(ctx, W, H);
-  }
+    // warm sconce reflection on the upper part of the door
+    qquad(0, 0, 1, 0.5, 'rgba(255,214,150,.08)');
+    // hardware
+    const hp = qp(0.86, 0.53);
+    const lp = qp(0.86, 0.515);
+    const db = qp(0.86, 0.44);
+    fillRR(ctx, lp[0] - W * 0.013, lp[1] - H * 0.006, W * 0.026, H * 0.011, 3, '#d9b768');
+    ctx.fillStyle = '#e8c372'; ctx.beginPath(); ctx.arc(hp[0], hp[1], W * 0.011, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#b8934a'; ctx.beginPath(); ctx.arc(hp[0], hp[1], W * 0.005, 0, Math.PI * 2); ctx.fill();
+    glow(ctx, hp[0], hp[1], W * 0.05, 'rgba(255,205,120,.18)');
+    fillRR(ctx, db[0] - W * 0.011, db[1] - H * 0.009, W * 0.022, H * 0.02, 3, '#c9a75c');
 
-  // ---- Side Yard: narrow path, fences in perspective, gate lamp, drifting leaves ----
-  function sceneSideYard(ctx, W, H, t) {
-    let g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, '#06151a'); g.addColorStop(0.5, '#081d1c'); g.addColorStop(1, '#061214');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    // path
-    ctx.fillStyle = '#0a1a1b';
-    ctx.beginPath(); ctx.moveTo(W * 0.44, H * 0.48); ctx.lineTo(W * 0.56, H * 0.48); ctx.lineTo(W * 0.80, H); ctx.lineTo(W * 0.20, H); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = 'rgba(170,230,225,.08)'; ctx.lineWidth = 2; ctx.stroke();
-    // side fences perspective
-    ctx.fillStyle = '#0b1e20';
-    ctx.beginPath(); ctx.moveTo(0, H * 0.34); ctx.lineTo(W * 0.44, H * 0.48); ctx.lineTo(W * 0.42, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(W, H * 0.34); ctx.lineTo(W * 0.56, H * 0.48); ctx.lineTo(W * 0.58, H); ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = 'rgba(150,220,215,.09)'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(0, H * 0.44); ctx.lineTo(W * 0.44, H * 0.52); ctx.moveTo(0, H * 0.62); ctx.lineTo(W * 0.42, H * 0.64);
-    ctx.moveTo(W, H * 0.44); ctx.lineTo(W * 0.56, H * 0.52); ctx.moveTo(W, H * 0.62); ctx.lineTo(W * 0.58, H * 0.64); ctx.stroke();
-    // gate at the end
-    ctx.fillStyle = '#0b1d20'; ctx.fillRect(W * 0.42, H * 0.30, W * 0.16, H * 0.22);
-    ctx.strokeStyle = 'rgba(160,225,220,.18)'; ctx.lineWidth = 2;
-    for (let i = 1; i < 6; i++) { const x = W * 0.42 + i * W * 0.16 / 6; ctx.beginPath(); ctx.moveTo(x, H * 0.30); ctx.lineTo(x, H * 0.52); ctx.stroke(); }
-    // gate lamp
-    const fl = 0.88 + 0.1 * Math.sin(t * 5.1);
-    glow(ctx, W * 0.50, H * 0.27, 170 * fl, 'rgba(255,200,110,.24)');
-    ctx.fillStyle = `rgba(255,214,140,${fl})`; ctx.beginPath(); ctx.arc(W * 0.50, H * 0.27, 8, 0, Math.PI * 2); ctx.fill();
-    // drifting leaves
-    for (let i = 0; i < 9; i++) {
-      const sp = 0.05 + (i % 4) * 0.02;
-      const x = ((t * sp + i * 0.19) % 1.15 - 0.05) * W;
-      const y = H * (0.42 + 0.42 * ((i * 0.31) % 1)) + Math.sin(t * 1.4 + i) * 18;
-      ctx.save(); ctx.translate(x, y); ctx.rotate(t * (0.8 + i * 0.13) + i);
-      ctx.fillStyle = `rgba(150,190,120,${0.34 + 0.2 * Math.sin(t * 2 + i)})`;
-      ctx.beginPath(); ctx.ellipse(0, 0, 12, 5, 0, 0, Math.PI * 2); ctx.fill();
+    // house number beside the door
+    ctx.fillStyle = 'rgba(215,245,240,.82)'; ctx.font = `700 ${Math.round(H * 0.036)}px ui-monospace, 'DejaVu Sans Mono', monospace`;
+    ctx.textAlign = 'center'; ctx.fillText('14', W * 0.555, H * 0.20); ctx.textAlign = 'start';
+
+    // wall sconce, left of the door
+    const sx = W * 0.525, sy = H * 0.235;
+    const flick = 0.92 + 0.06 * Math.sin(t * 5.3) + (Math.sin(t * 31) > 0.985 ? -0.25 : 0);
+    glowEllipse(ctx, sx + W * 0.03, sy + H * 0.05, W * 0.20, H * 0.32, `rgba(255,196,110,${0.26 * flick})`);
+    glow(ctx, sx, sy, H * 0.17 * flick, `rgba(255,200,120,${0.36 * flick})`);
+    fillRR(ctx, sx - W * 0.011, sy - H * 0.024, W * 0.022, H * 0.085, 4, '#0a1a1c');
+    fillRR(ctx, sx - W * 0.008, sy - H * 0.006, W * 0.016, H * 0.05, 3, `rgba(255,226,160,${0.92 * flick})`);
+
+    // ---- porch deck filling the foreground ----
+    const deck = [[wallL, base0(wallL)], [W, base0(W)], [W, H], [0, H], [0, H * 0.86]];
+    ctx.save();
+    ctx.beginPath(); deck.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.clip();
+    const dg = ctx.createLinearGradient(0, H * 0.5, W * 0.6, H);
+    dg.addColorStop(0, '#0c2226'); dg.addColorStop(0.6, '#102a2e'); dg.addColorStop(1, '#0a1a1d');
+    ctx.fillStyle = dg; ctx.fillRect(0, 0, W, H);
+    // deck boards run parallel to the wall, spaced wider as they near the camera
+    const nB = 11;
+    for (let k = 1; k <= nB; k++) {
+      const f = Math.pow(k / (nB + 1), 1.55);
+      const yl = base0(0) + f * (H - base0(0)) * 1.06;
+      const yr = base0(W) + f * (H - base0(W)) * 1.06;
+      line(ctx, 0, yl, W, yr, 'rgba(0,0,0,.34)', 2 + f * 2.5);
+      line(ctx, 0, yl + 2.5, W, yr + 2.5, 'rgba(170,235,225,.045)', 1.5);
+    }
+    // board end seams
+    for (let k = 0; k < 5; k++) {
+      const x = W * (0.10 + k * 0.22);
+      line(ctx, x, base0(x) + H * 0.02, x - W * 0.05, H, 'rgba(0,0,0,.22)', 3);
+    }
+    // warm light pool from the sconce on the deck
+    glowEllipse(ctx, W * 0.64, H * 0.73, W * 0.30, H * 0.20, `rgba(255,196,110,${0.20 * flick})`);
+    glowEllipse(ctx, W * 0.16, H * 0.86, W * 0.22, H * 0.12, 'rgba(160,225,220,.06)');
+    // step edge at the bottom-left of the deck
+    poly(ctx, [[0, H * 0.925], [W * 0.36, H * 0.975], [W * 0.35, H], [0, H]], '#0d2428');
+    line(ctx, 0, H * 0.925, W * 0.36, H * 0.975, 'rgba(190,240,230,.14)', 3);
+    line(ctx, 0, H * 0.943, W * 0.36, H * 0.993, 'rgba(0,0,0,.45)', 5);
+
+    // doormat in front of the door (perspective quad)
+    const matPts = [[W * 0.585, H * 0.655], [W * 0.89, H * 0.69], [W * 0.905, H * 0.755], [W * 0.565, H * 0.715]];
+    poly(ctx, matPts, '#152523');
+    ctx.strokeStyle = 'rgba(190,235,220,.18)'; ctx.lineWidth = 2.5;
+    const inner = [[W * 0.60, H * 0.668], [W * 0.878, H * 0.70], [W * 0.89, H * 0.744], [W * 0.583, H * 0.706]];
+    ctx.beginPath(); inner.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.stroke();
+    for (let i = 1; i < 7; i++) {
+      const u = i / 7;
+      line(ctx, matPts[0][0] + (matPts[1][0] - matPts[0][0]) * u, matPts[0][1] + (matPts[1][1] - matPts[0][1]) * u, matPts[3][0] + (matPts[2][0] - matPts[3][0]) * u, matPts[3][1] + (matPts[2][1] - matPts[3][1]) * u, 'rgba(0,0,0,.28)', 2.5);
+    }
+
+    // package on the mat, top face visible from above
+    const bx = W * 0.64, by = H * 0.668, bw = W * 0.070, bd = H * 0.045, bh = H * 0.048;
+    glowEllipse(ctx, bx + bw * 0.5, by + bd + bh + 4, bw * 0.75, bd * 0.45, 'rgba(0,0,0,.45)');
+    poly(ctx, [[bx - bw * 0.18, by - bd * 0.55], [bx + bw * 0.72, by - bd * 0.30], [bx + bw, by + bd * 0.35], [bx + bw * 0.10, by + bd * 0.62]], '#3a3022');
+    poly(ctx, [[bx, by + bd * 0.30], [bx + bw, by + bd * 0.30], [bx + bw, by + bd * 0.30 + bh], [bx, by + bd * 0.30 + bh]], '#2b2319');
+    poly(ctx, [[bx - bw * 0.18, by - bd * 0.55], [bx + bw * 0.10, by + bd * 0.62], [bx + bw * 0.10, by + bd * 0.62 + bh], [bx - bw * 0.18, by - bd * 0.55 + bh]], '#211b13');
+    poly(ctx, [[bx + bw * 0.32, by - bd * 0.42], [bx + bw * 0.46, by - bd * 0.38], [bx + bw * 0.68, by + bd * 0.45], [bx + bw * 0.54, by + bd * 0.48]], 'rgba(200,170,120,.45)');
+    ctx.fillStyle = 'rgba(200,170,120,.55)'; ctx.fillRect(bx + bw * 0.54, by + bd * 0.36, bw * 0.14, bh);
+    fillRR(ctx, bx + bw * 0.16, by + bd * 0.44, bw * 0.22, bh * 0.42, 2, 'rgba(225,235,225,.72)');
+    line(ctx, bx + bw * 0.19, by + bd * 0.44 + bh * 0.16, bx + bw * 0.35, by + bd * 0.44 + bh * 0.13, 'rgba(30,40,40,.7)', 2);
+    line(ctx, bx + bw * 0.20, by + bd * 0.44 + bh * 0.27, bx + bw * 0.32, by + bd * 0.44 + bh * 0.24, 'rgba(30,40,40,.6)', 2);
+    ctx.restore();
+
+    // railing along the left edge of the porch, between porch and yard
+    const railTop = [[W * 0.345, H * 0.505], [W * 0.005, H * 0.745]];
+    const deckEdge = [[W * 0.34, base0(W * 0.34)], [0, H * 0.86]];
+    for (let i = 0; i < 6; i++) {
+      const u = i / 5;
+      const tx = railTop[0][0] + (railTop[1][0] - railTop[0][0]) * u, ty = railTop[0][1] + (railTop[1][1] - railTop[0][1]) * u;
+      const bx2 = deckEdge[0][0] + (deckEdge[1][0] - deckEdge[0][0]) * u, by2 = deckEdge[0][1] + (deckEdge[1][1] - deckEdge[0][1]) * u;
+      line(ctx, tx, ty, bx2, by2, '#173a3e', W * 0.013);
+      line(ctx, tx - 2, ty, bx2 - 2, by2, 'rgba(190,245,235,.22)', 2.5);
+    }
+    const railBot = [[W * 0.342, H * 0.60], [W * 0.004, H * 0.815]];
+    line(ctx, railBot[0][0], railBot[0][1], railBot[1][0], railBot[1][1], '#0e262a', W * 0.008);
+    line(ctx, railTop[0][0], railTop[0][1], railTop[1][0], railTop[1][1], '#123035', W * 0.016);
+    line(ctx, railTop[0][0], railTop[0][1] - 2, railTop[1][0], railTop[1][1] - 2, 'rgba(190,240,230,.16)', 3);
+
+    // potted plant on the porch near the camera, bottom-left
+    const ppx = W * 0.125, ppy = H * 0.845;
+    glowEllipse(ctx, ppx + W * 0.02, ppy + H * 0.045, W * 0.085, H * 0.03, 'rgba(0,0,0,.5)');
+    const sway = Math.sin(t * 1.3) * 5;
+    for (let i = 0; i < 10; i++) {
+      const ang = -3.02 + i * 0.31 + sway * 0.012;
+      const len = H * (0.11 + (i % 3) * 0.028) * (1 - Math.abs(i - 4.5) * 0.06);
+      ctx.save(); ctx.translate(ppx, ppy - H * 0.004); ctx.rotate(ang);
+      ctx.fillStyle = i % 2 ? '#14382f' : '#0f2d25';
+      ctx.beginPath(); ctx.ellipse(len * 0.56, 0, len * 0.56, len * 0.16, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(170,235,205,.14)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(len, 0); ctx.stroke();
       ctx.restore();
     }
-    grain(ctx, W, H, 16, 0.05);
+    ctx.fillStyle = '#1c3a3b'; ctx.beginPath(); ctx.ellipse(ppx, ppy, W * 0.076, H * 0.030, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#254a4b'; ctx.beginPath(); ctx.ellipse(ppx, ppy - H * 0.006, W * 0.064, H * 0.022, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#0d1c18'; ctx.beginPath(); ctx.ellipse(ppx, ppy - H * 0.006, W * 0.052, H * 0.015, 0, 0, Math.PI * 2); ctx.fill();
+
+    // cat crossing the porch, large because it is close to the mounted camera
+    const period = 16, ph = (t % period) / period;
+    if (ph > 0.10 && ph < 0.64) {
+      const u = (ph - 0.10) / 0.54;
+      const cx = W * (-0.06 + u * 1.12);
+      const cy = H * (0.80 + 0.075 * (cx / W));
+      glowEllipse(ctx, cx + W * 0.01, cy + H * 0.008, W * 0.055, H * 0.014, 'rgba(0,0,0,.5)');
+      drawCat(ctx, cx, cy, H / 540 * 1.5, '#020a0c', t, 1, 'rgba(120,255,220,.85)');
+    }
+
+    grain(ctx, W, H);
     vignette(ctx, W, H);
   }
 
-  // ---- Garage: parked car, shelves, flickering tube light ----
-  function sceneGarage(ctx, W, H, t) {
-    let g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, '#071417'); g.addColorStop(1, '#040d0f');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    // flickering fluorescent tube
-    const fl = Math.random() < 0.06 ? 0.35 : 0.82 + 0.1 * Math.sin(t * 19.7);
-    ctx.fillStyle = `rgba(215,245,240,${fl * 0.65})`; fillRR(ctx, W * 0.37, H * 0.06, W * 0.26, 12, 6, `rgba(215,245,240,${fl * 0.7})`);
-    glow(ctx, W * 0.50, H * 0.16, 290 * fl, 'rgba(190,240,235,.14)');
-    // garage door (right)
-    fillRR(ctx, W * 0.70, H * 0.20, W * 0.28, H * 0.62, 3, '#0c2023');
-    ctx.strokeStyle = 'rgba(160,225,220,.12)'; ctx.lineWidth = 2;
-    for (let i = 1; i < 6; i++) { const y = H * 0.20 + i * H * 0.62 / 6; ctx.beginPath(); ctx.moveTo(W * 0.70, y); ctx.lineTo(W * 0.98, y); ctx.stroke(); }
-    ctx.fillStyle = 'rgba(255,205,120,.18)'; ctx.fillRect(W * 0.70, H * 0.82, W * 0.28, 5);
-    // floor
-    ctx.fillStyle = '#071214'; ctx.fillRect(0, H * 0.78, W, H * 0.22);
-    // car side profile
-    ctx.fillStyle = '#0b1e22';
-    fillRR(ctx, W * 0.06, H * 0.58, W * 0.48, H * 0.20, 34, '#0c2024');
-    fillRR(ctx, W * 0.13, H * 0.44, W * 0.30, H * 0.20, 30, '#0c2024');
-    ctx.fillStyle = '#08161a';
-    ctx.beginPath(); ctx.arc(W * 0.17, H * 0.78, 40, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(W * 0.43, H * 0.78, 40, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = 'rgba(170,230,225,.16)'; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.arc(W * 0.17, H * 0.78, 22, 0, Math.PI * 2); ctx.stroke();
-    ctx.beginPath(); ctx.arc(W * 0.43, H * 0.78, 22, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = 'rgba(160,225,220,.10)';
-    fillRR(ctx, W * 0.16, H * 0.47, W * 0.11, H * 0.10, 8, 'rgba(160,225,220,.10)');
-    fillRR(ctx, W * 0.29, H * 0.47, W * 0.11, H * 0.10, 8, 'rgba(160,225,220,.10)');
-    // shelves left
-    ctx.fillStyle = '#0a1a1c'; ctx.fillRect(0, H * 0.24, W * 0.05, H * 0.54);
-    for (const sy of [0.30, 0.44, 0.58, 0.70]) {
-      ctx.fillStyle = '#0b1d20'; ctx.fillRect(0, H * sy, W * 0.13, 6);
-      for (let i = 0; i < 3; i++) {
-        const bw = 22 + (i * 7) % 14, bh = 18 + (i * 11) % 16;
-        ctx.fillStyle = i % 2 ? '#0e2427' : '#0c1e21';
-        ctx.fillRect(8 + i * 34, H * sy - bh, bw, bh);
+  // ---- Driveway helpers ----
+  function drawCar(ctx, cx, cy, s, dir) {
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(dir * s, s);
+    ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.beginPath(); ctx.ellipse(0, 4, 120, 12, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#071317';
+    ctx.beginPath();
+    ctx.moveTo(-108, -18); ctx.lineTo(-104, -44); ctx.quadraticCurveTo(-98, -58, -74, -60);
+    ctx.lineTo(-48, -62); ctx.lineTo(-26, -94); ctx.quadraticCurveTo(-18, -102, -2, -102); ctx.lineTo(40, -102);
+    ctx.quadraticCurveTo(56, -100, 66, -84); ctx.lineTo(82, -62); ctx.lineTo(104, -56);
+    ctx.quadraticCurveTo(116, -50, 114, -34); ctx.lineTo(112, -18); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(90,170,180,.16)';
+    ctx.beginPath(); ctx.moveTo(-42, -64); ctx.lineTo(-24, -92); ctx.lineTo(-4, -94); ctx.lineTo(-4, -64); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(4, -64); ctx.lineTo(4, -94); ctx.lineTo(38, -94); ctx.quadraticCurveTo(52, -92, 60, -80); ctx.lineTo(70, -64); ctx.closePath(); ctx.fill();
+    for (const wx of [-66, 70]) {
+      ctx.fillStyle = '#020708'; ctx.beginPath(); ctx.arc(wx, -10, 26, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(150,210,205,.22)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(wx, -10, 14, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(255,244,200,.95)'; ctx.beginPath(); ctx.ellipse(112, -46, 6, 8, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,70,60,.9)'; ctx.beginPath(); ctx.ellipse(-108, -44, 5, 7, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  // Driveway: street, road, foreground driveway and lawn — no house or garage in frame
+  function sceneDriveway(ctx, W, H, t) {
+    skyGrad(ctx, W, H, [[0, '#04101a'], [0.55, '#0a2027'], [1, '#0f2b2e']], 0.54);
+    drawStars(ctx, W, H, t, 0.44);
+    drawMoon(ctx, W * 0.78, H * 0.13, H * 0.038);
+    drawClouds(ctx, W, H, t, 0.11, 0.08);
+    treeLine(ctx, W, H, 0.52, '#051417', 21, 0.9);
+
+    // neighbour houses across the street
+    const houses = [[0.03, 0.30, 0.24, 0.20, '#081a1d'], [0.34, 0.34, 0.20, 0.16, '#07171a'], [0.57, 0.32, 0.16, 0.18, '#091b1e'], [0.78, 0.35, 0.19, 0.15, '#081a1d']];
+    for (const [hx, hy, hw, hh, hc] of houses) {
+      ctx.fillStyle = hc; ctx.fillRect(W * hx, H * hy, W * hw, H * hh);
+      poly(ctx, [[W * (hx - 0.02), H * hy], [W * (hx + hw / 2), H * (hy - 0.085)], [W * (hx + hw + 0.02), H * hy]], '#041114');
+      for (let i = 0; i < 2; i++) {
+        const wx = W * (hx + 0.035 + i * hw * 0.42), wy = H * (hy + 0.05), ww = W * hw * 0.2, wh = H * 0.042;
+        glow(ctx, wx + ww / 2, wy + wh / 2, W * 0.035, 'rgba(255,190,100,.20)');
+        ctx.fillStyle = 'rgba(255,206,128,.72)'; ctx.fillRect(wx, wy, ww, wh);
+        ctx.fillStyle = 'rgba(60,30,10,.6)'; ctx.fillRect(wx + ww / 2 - 1, wy, 2, wh);
       }
     }
-    // a cat on the floor near the door, tail swaying
-    drawCat(ctx, W * 0.64, H * 0.83, 0.65, '#020a0c', t, -1);
-    grain(ctx, W, H, 22, 0.05);
+
+    // far sidewalk + road
+    ctx.fillStyle = '#0a1c1e'; ctx.fillRect(0, H * 0.50, W, H * 0.03);
+    const rg = ctx.createLinearGradient(0, H * 0.53, 0, H * 0.68);
+    rg.addColorStop(0, '#10262a'); rg.addColorStop(0.5, '#0d2125'); rg.addColorStop(1, '#081619');
+    ctx.fillStyle = rg; ctx.fillRect(0, H * 0.53, W, H * 0.15);
+    line(ctx, 0, H * 0.53, W, H * 0.53, 'rgba(170,230,225,.18)', 2);
+    line(ctx, 0, H * 0.68, W, H * 0.68, 'rgba(170,230,225,.18)', 2);
+    ctx.strokeStyle = 'rgba(220,240,220,.20)'; ctx.lineWidth = 3; ctx.setLineDash([W * 0.03, W * 0.03]);
+    ctx.beginPath(); ctx.moveTo(0, H * 0.605); ctx.lineTo(W, H * 0.605); ctx.stroke(); ctx.setLineDash([]);
+
+    // streetlight across the street
+    const lx = W * 0.26, ly = H * 0.27;
+    line(ctx, lx, H * 0.52, lx, ly, '#0a1a1c', 7);
+    ctx.strokeStyle = '#0a1a1c'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(lx, ly); ctx.quadraticCurveTo(lx + W * 0.02, ly - H * 0.04, lx + W * 0.055, ly - H * 0.015); ctx.stroke();
+    glow(ctx, lx + W * 0.06, ly, H * 0.18, 'rgba(255,214,140,.34)');
+    ctx.fillStyle = 'rgba(255,232,175,.95)'; ctx.beginPath(); ctx.ellipse(lx + W * 0.06, ly, W * 0.012, H * 0.008, 0, 0, Math.PI * 2); ctx.fill();
+    glowEllipse(ctx, lx + W * 0.06, H * 0.605, W * 0.21, H * 0.075, 'rgba(255,206,120,.20)');
+    const cone = ctx.createLinearGradient(lx, ly, lx + W * 0.06, H * 0.61);
+    cone.addColorStop(0, 'rgba(255,214,140,.16)'); cone.addColorStop(1, 'rgba(255,214,140,0)');
+    poly(ctx, [[lx + W * 0.05, ly], [lx + W * 0.075, ly], [lx + W * 0.28, H * 0.635], [lx - W * 0.16, H * 0.635]], cone);
+
+    // passing car on the road
+    const cp = (t % 12) / 12;
+    if (cp < 0.42) {
+      const u = cp / 0.42;
+      const cx = W * (-0.12 + u * 1.24), cy = H * 0.625, cs = H / 540 * 0.82;
+      const bg = ctx.createLinearGradient(cx + 80, cy, cx + 320, cy + 20);
+      bg.addColorStop(0, 'rgba(255,240,190,.30)'); bg.addColorStop(1, 'rgba(255,240,190,0)');
+      poly(ctx, [[cx + 78, cy - 18], [cx + 78, cy + 2], [cx + 330, cy + 34], [cx + 330, cy - 6]], bg);
+      glowEllipse(ctx, cx + 20, cy + 22, 180, 16, 'rgba(255,230,170,.16)');
+      drawCar(ctx, cx, cy, cs, 1);
+      glow(ctx, cx + 110 * cs, cy - 46 * cs, 46, 'rgba(255,244,200,.5)');
+      glow(ctx, cx - 108 * cs, cy - 44 * cs, 34, 'rgba(255,70,60,.36)');
+    }
+
+    // near kerb + grass verge
+    let g = ctx.createLinearGradient(0, H * 0.68, 0, H * 0.76);
+    g.addColorStop(0, '#0b211c'); g.addColorStop(1, '#071612');
+    ctx.fillStyle = g; ctx.fillRect(0, H * 0.68, W, H * 0.08);
+    line(ctx, 0, H * 0.685, W, H * 0.685, 'rgba(170,230,225,.14)', 2);
+
+    // foreground driveway coming toward the bottom of frame
+    const dg = ctx.createLinearGradient(W * 0.5, H * 0.70, W * 0.5, H);
+    dg.addColorStop(0, '#10262a'); dg.addColorStop(0.55, '#0c1f22'); dg.addColorStop(1, '#0a1a1d');
+    poly(ctx, [[W * 0.34, H * 0.71], [W * 0.66, H * 0.71], [W * 0.94, H], [W * 0.06, H]], dg);
+    // expansion joints converging toward the road
+    const vpx = W * 0.50;
+    for (const bx of [0.16, 0.31, 0.46, 0.60, 0.74, 0.88]) line(ctx, vpx + (W * bx - vpx) * 0.44, H * 0.715, W * bx, H, 'rgba(0,0,0,.34)', 3.5);
+    for (const [yy, th] of [[0.80, 2.5], [0.90, 3.5]]) {
+      const half = 0.34 + ((yy - 0.71) / 0.29) * 0.44;
+      line(ctx, W * (0.5 - half), H * yy, W * (0.5 + half), H * yy, 'rgba(0,0,0,.30)', th);
+    }
+    // wet sheen on the driveway catching the streetlight
+    glowEllipse(ctx, W * 0.42, H * 0.88, W * 0.20, H * 0.09, 'rgba(255,206,120,.10)');
+    glowEllipse(ctx, W * 0.60, H * 0.78, W * 0.12, H * 0.035, 'rgba(170,225,220,.07)');
+
+    // lawn wedges either side
+    const lg = ctx.createLinearGradient(0, H * 0.74, 0, H);
+    lg.addColorStop(0, '#0a1f19'); lg.addColorStop(1, '#05110d');
+    poly(ctx, [[0, H * 0.72], [W * 0.345, H * 0.715], [W * 0.06, H], [0, H]], lg);
+    poly(ctx, [[W, H * 0.72], [W * 0.655, H * 0.715], [W * 0.94, H], [W, H]], lg);
+    // low shrubs on the right lawn
+    const sw = Math.sin(t * 1.0) * 5;
+    ctx.fillStyle = '#07150f';
+    for (const [bx, by, r] of [[0.965, 0.78, 0.055], [0.905, 0.82, 0.045], [0.985, 0.90, 0.06]]) {
+      ctx.beginPath(); ctx.ellipse(W * bx + sw, H * by, W * r, H * r * 0.8, 0, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // big tree on the left, foreground
+    const sway = Math.sin(t * 0.8) * 7;
+    ctx.strokeStyle = '#04100f'; ctx.lineCap = 'round';
+    ctx.lineWidth = 22; ctx.beginPath(); ctx.moveTo(W * 0.09, H * 0.74); ctx.quadraticCurveTo(W * 0.115, H * 0.5, W * 0.105 + sway * 0.4, H * 0.24); ctx.stroke();
+    ctx.lineWidth = 9;
+    ctx.beginPath(); ctx.moveTo(W * 0.108, H * 0.40); ctx.lineTo(W * 0.23 + sway, H * 0.27); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(W * 0.108, H * 0.34); ctx.lineTo(W * 0.01 + sway, H * 0.22); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(W * 0.108, H * 0.28); ctx.lineTo(W * 0.18 + sway, H * 0.10); ctx.stroke();
+    ctx.fillStyle = '#041210';
+    for (const [ox, oy, rx, ry] of [[0.05, 0.16, 0.095, 0.11], [0.16, 0.14, 0.085, 0.10], [0.22, 0.25, 0.07, 0.07], [0.02, 0.30, 0.075, 0.06], [0.12, 0.06, 0.07, 0.06]]) {
+      ctx.beginPath(); ctx.ellipse(W * ox + sway * (1 - oy), H * oy, W * rx, H * ry, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.lineCap = 'butt';
+
+    // mailbox on the right lawn
+    ctx.fillStyle = '#071316'; ctx.fillRect(W * 0.795, H * 0.74, W * 0.012, H * 0.17);
+    fillRR(ctx, W * 0.765, H * 0.705, W * 0.072, H * 0.058, 12, '#0c2023');
+    ctx.fillStyle = '#0a1a1c'; ctx.fillRect(W * 0.765, H * 0.755, W * 0.006, H * 0.04);
+    ctx.strokeStyle = 'rgba(180,235,225,.14)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(W * 0.78, H * 0.724); ctx.lineTo(W * 0.828, H * 0.724); ctx.stroke();
+    ctx.fillStyle = 'rgba(220,90,70,.75)'; ctx.fillRect(W * 0.833, H * 0.695, W * 0.004, H * 0.03);
+
+    // cat sitting on the lawn by the mailbox, watching the road
+    glowEllipse(ctx, W * 0.735, H * 0.845, W * 0.042, H * 0.012, 'rgba(0,0,0,.4)');
+    ctx.save(); ctx.translate(W * 0.735, H * 0.845); ctx.scale(H / 540 * 0.95, H / 540 * 0.95);
+    ctx.fillStyle = '#020a0c';
+    ctx.beginPath(); ctx.ellipse(0, -18, 16, 20, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(6, -42, 10, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(0, -49); ctx.lineTo(1, -60); ctx.lineTo(8, -52); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(9, -51); ctx.lineTo(16, -59); ctx.lineTo(16, -47); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#020a0c'; ctx.lineWidth = 4.5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-14, -4); ctx.quadraticCurveTo(-30, -2, -28 + Math.sin(t * 2) * 5, -14); ctx.stroke();
+    ctx.fillStyle = 'rgba(130,255,225,.85)';
+    ctx.beginPath(); ctx.arc(4, -43, 1.4, 0, Math.PI * 2); ctx.arc(10, -43, 1.4, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    ctx.lineCap = 'butt';
+
+    grain(ctx, W, H);
+    vignette(ctx, W, H);
+  }
+
+  // ---- Back Yard: fence, string lights, patio, fox crossing the lawn ----
+  function sceneBackYard(ctx, W, H, t) {
+    skyGrad(ctx, W, H, [[0, '#04101a'], [0.5, '#0a2228'], [1, '#0e2a29']], 0.58);
+    drawStars(ctx, W, H, t, 0.44);
+    drawMoon(ctx, W * 0.80, H * 0.12, H * 0.036);
+    drawClouds(ctx, W, H, t, 0.09, 0.07);
+    treeLine(ctx, W, H, 0.52, '#05141a', 33, 0.9);
+
+    // lawn
+    let g = ctx.createLinearGradient(0, H * 0.60, 0, H);
+    g.addColorStop(0, '#0e2a22'); g.addColorStop(1, '#061310');
+    ctx.fillStyle = g; ctx.fillRect(0, H * 0.60, W, H * 0.40);
+    // mowing stripes perspective
+    const vpx = W * 0.5;
+    for (let i = 0; i < 8; i++) {
+      const x0 = W * (i / 8), x1 = W * ((i + 1) / 8);
+      ctx.fillStyle = i % 2 ? 'rgba(160,240,200,.032)' : 'rgba(0,0,0,.06)';
+      ctx.beginPath(); ctx.moveTo(vpx + (x0 - vpx) * 0.62, H * 0.64); ctx.lineTo(vpx + (x1 - vpx) * 0.62, H * 0.64); ctx.lineTo(x1, H); ctx.lineTo(x0, H); ctx.closePath(); ctx.fill();
+    }
+
+    // back fence
+    const fy0 = H * 0.44, fy1 = H * 0.63;
+    ctx.fillStyle = '#0a1e20'; ctx.fillRect(0, fy0, W, fy1 - fy0);
+    for (let x = -8; x < W; x += W * 0.030) {
+      const shade = 0.86 + 0.14 * Math.sin(x * 0.13);
+      ctx.fillStyle = `rgba(12,36,38,${shade})`;
+      ctx.fillRect(x, fy0 - H * 0.012, W * 0.024, (fy1 - fy0) + H * 0.012);
+      ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillRect(x + W * 0.024, fy0 - H * 0.012, 3, (fy1 - fy0) + H * 0.012);
+      ctx.fillStyle = 'rgba(170,230,220,.05)'; ctx.fillRect(x, fy0 - H * 0.012, W * 0.024, 2);
+    }
+    ctx.fillStyle = 'rgba(164,226,218,.10)'; ctx.fillRect(0, fy0 + H * 0.035, W, 7); ctx.fillRect(0, H * 0.565, W, 7);
+    // gate right
+    ctx.fillStyle = '#0b2022'; ctx.fillRect(W * 0.72, fy0 - H * 0.01, W * 0.11, fy1 - fy0 + H * 0.01);
+    for (let i = 1; i < 5; i++) line(ctx, W * 0.72 + i * W * 0.022, fy0, W * 0.72 + i * W * 0.022, fy1, 'rgba(0,0,0,.38)', 3);
+    line(ctx, W * 0.73, H * 0.565, W * 0.82, fy0 + H * 0.02, 'rgba(150,220,210,.12)', 4);
+    ctx.strokeStyle = 'rgba(170,230,220,.14)'; ctx.lineWidth = 3; ctx.strokeRect(W * 0.72, fy0 - H * 0.01, W * 0.11, fy1 - fy0 + H * 0.01);
+
+    // flower bed + bushes along fence
+    ctx.fillStyle = '#0a1913'; ctx.fillRect(0, fy1 - H * 0.01, W, H * 0.045);
+    const sway = Math.sin(t * 1.1) * 5;
+    for (const [bx, br, by] of [[0.04, 0.07, 0.635], [0.16, 0.055, 0.645], [0.30, 0.045, 0.635], [0.47, 0.06, 0.642], [0.60, 0.04, 0.635], [0.90, 0.065, 0.645]]) {
+      ctx.fillStyle = '#08160f';
+      ctx.beginPath(); ctx.ellipse(W * bx + sway * (bx > 0.5 ? -1 : 1), H * by, W * br, H * br * 0.85, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(120,200,150,.05)';
+      ctx.beginPath(); ctx.ellipse(W * (bx - 0.01) + sway, H * (by - 0.015), W * br * 0.6, H * br * 0.4, 0, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // big tree on the right
+    ctx.strokeStyle = '#040f10'; ctx.lineCap = 'round';
+    ctx.lineWidth = 24; ctx.beginPath(); ctx.moveTo(W * 0.95, H * 0.76); ctx.quadraticCurveTo(W * 0.93, H * 0.5, W * 0.94 + sway * 0.5, H * 0.22); ctx.stroke();
+    ctx.lineWidth = 9;
+    ctx.beginPath(); ctx.moveTo(W * 0.94, H * 0.36); ctx.lineTo(W * 0.83 + sway, H * 0.23); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(W * 0.94, H * 0.30); ctx.lineTo(W + sway, H * 0.16); ctx.stroke();
+    ctx.fillStyle = '#041110';
+    for (const [ox, oy, rx, ry] of [[0.90, 0.14, 0.09, 0.10], [0.99, 0.11, 0.08, 0.09], [0.84, 0.24, 0.06, 0.06], [0.97, 0.25, 0.07, 0.07], [0.925, 0.05, 0.07, 0.06]]) {
+      ctx.beginPath(); ctx.ellipse(W * ox + sway * (1 - oy), H * oy, W * rx, H * ry, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.lineCap = 'butt';
+
+    // string lights
+    const x0 = 0, y0 = H * 0.16, x1 = W * 0.93, y1 = H * 0.22, qx = W * 0.47, qy = H * 0.44;
+    ctx.strokeStyle = 'rgba(190,230,225,.22)'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(qx, qy, x1, y1); ctx.stroke();
+    for (let i = 1; i < 16; i++) {
+      const u = i / 16, iu = 1 - u;
+      const bx = iu * iu * x0 + 2 * iu * u * qx + u * u * x1;
+      const by = iu * iu * y0 + 2 * iu * u * qy + u * u * y1;
+      const tw = 0.72 + 0.28 * Math.abs(Math.sin(t * 1.1 + i * 2.3));
+      glow(ctx, bx, by + 6, W * 0.026 * tw, `rgba(255,200,110,${0.34 * tw})`);
+      ctx.fillStyle = `rgba(255,222,150,${0.95 * tw})`;
+      ctx.beginPath(); ctx.ellipse(bx, by + 8, W * 0.0034, H * 0.008, 0, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // patio bottom-left: pavers, table, chairs, grill
+    poly(ctx, [[0, H * 0.80], [W * 0.36, H * 0.80], [W * 0.44, H], [0, H]], '#0b1c1e');
+    for (let i = 1; i < 5; i++) line(ctx, W * 0.36 * i / 5, H * 0.80, W * 0.44 * i / 5, H, 'rgba(0,0,0,.3)', 2);
+    for (let i = 1; i < 4; i++) line(ctx, 0, H * (0.80 + i * 0.05), W * (0.36 + i * 0.02), H * (0.80 + i * 0.05), 'rgba(0,0,0,.3)', 2);
+    const tx = W * 0.20, ty = H * 0.82;
+    glowEllipse(ctx, tx, ty + H * 0.06, W * 0.12, H * 0.02, 'rgba(0,0,0,.5)');
+    ctx.strokeStyle = '#061214'; ctx.lineWidth = 8; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(tx, H * 0.94); ctx.moveTo(tx - W * 0.03, H * 0.96); ctx.lineTo(tx, H * 0.92); ctx.lineTo(tx + W * 0.03, H * 0.96); ctx.stroke();
+    ctx.lineCap = 'butt';
+    fillRR(ctx, tx - W * 0.10, ty - H * 0.015, W * 0.20, H * 0.022, 11, '#0d2224');
+    ctx.fillStyle = 'rgba(180,235,225,.10)'; ctx.fillRect(tx - W * 0.09, ty - H * 0.012, W * 0.18, 3);
+    for (const cx of [tx - W * 0.13, tx + W * 0.13]) {
+      fillRR(ctx, cx - W * 0.035, ty - H * 0.06, W * 0.07, H * 0.085, 6, '#071417');
+      ctx.fillStyle = '#0a1b1d'; ctx.fillRect(cx - W * 0.038, ty + H * 0.015, W * 0.076, H * 0.012);
+      ctx.fillStyle = '#061214'; ctx.fillRect(cx - W * 0.032, ty + H * 0.02, 5, H * 0.055); ctx.fillRect(cx + W * 0.028, ty + H * 0.02, 5, H * 0.055);
+    }
+    // grill
+    const gx = W * 0.50;
+    glowEllipse(ctx, gx, H * 0.945, W * 0.06, H * 0.018, 'rgba(0,0,0,.45)');
+    fillRR(ctx, gx - W * 0.035, H * 0.80, W * 0.07, H * 0.10, 10, '#08161a');
+    poly(ctx, [[gx - W * 0.045, H * 0.80], [gx, H * 0.765], [gx + W * 0.045, H * 0.80]], '#0c2024');
+    ctx.fillStyle = '#051214'; ctx.fillRect(gx - W * 0.03, H * 0.90, 6, H * 0.07); ctx.fillRect(gx + W * 0.024, H * 0.90, 6, H * 0.07);
+    glow(ctx, gx, H * 0.865, W * 0.02, 'rgba(255,120,60,.25)');
+    ctx.fillStyle = 'rgba(255,140,70,.6)'; ctx.beginPath(); ctx.arc(gx + W * 0.018, H * 0.85, 3, 0, Math.PI * 2); ctx.fill();
+
+    // fox/cat crossing the lawn
+    const period = 19, ph = (t % period) / period;
+    if (ph > 0.12 && ph < 0.70) {
+      const u = (ph - 0.12) / 0.58;
+      const cx = W * (1.02 - u * 0.95);
+      glowEllipse(ctx, cx, H * 0.885, W * 0.045, H * 0.012, 'rgba(0,0,0,.45)');
+      drawCat(ctx, cx, H * 0.88, H / 540 * 1.05, '#030c0e', t, -1, 'rgba(160,255,200,.8)');
+    }
+
+    // fireflies
+    for (let i = 0; i < 8; i++) {
+      const fx = W * (0.08 + 0.84 * ((i * 0.37 + Math.sin(t * 0.26 + i * 1.7) * 0.05 + 1) % 1));
+      const fy = H * (0.70 + 0.22 * ((i * 0.53 + Math.sin(t * 0.43 + i * 2.3) * 0.09 + 1) % 1));
+      const a = Math.max(0, Math.sin(t * 1.7 + i * 1.9));
+      if (a > 0.05) {
+        glow(ctx, fx, fy, 14, `rgba(210,255,150,${0.35 * a})`);
+        ctx.fillStyle = `rgba(225,255,170,${0.85 * a})`; ctx.beginPath(); ctx.arc(fx, fy, 2.4, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    grain(ctx, W, H);
+    vignette(ctx, W, H);
+  }
+
+  // ---- Side Yard: alley perspective, AC unit, fence, gate lamp, drifting leaves ----
+  function sceneSideYard(ctx, W, H, t) {
+    const vpx = W * 0.51, vpy = H * 0.42;
+    skyGrad(ctx, W, H, [[0, '#05131c'], [1, '#0b2429']], 0.62);
+    drawStars(ctx, W, H, t, 0.34);
+    drawMoon(ctx, W * 0.52, H * 0.12, H * 0.03);
+    treeLine(ctx, W, H, 0.34, '#05151a', 44, 0.5);
+
+    // ground / concrete path
+    let g = ctx.createLinearGradient(0, H * 0.56, 0, H);
+    g.addColorStop(0, '#0e2427'); g.addColorStop(0.5, '#0b1f22'); g.addColorStop(1, '#081618');
+    poly(ctx, [[W * 0.45, H * 0.56], [W * 0.57, H * 0.56], [W * 0.98, H], [W * 0.02, H]], g);
+    // grass shoulders
+    poly(ctx, [[0, H * 0.56], [W * 0.45, H * 0.56], [W * 0.02, H], [0, H]], '#081812');
+    poly(ctx, [[W, H * 0.56], [W * 0.57, H * 0.56], [W * 0.98, H], [W, H]], '#081812');
+    // expansion joints
+    for (const u of [0.16, 0.36, 0.62, 0.9]) {
+      const y = H * (0.56 + 0.44 * u * u), half = W * (0.06 + 0.44 * u * u);
+      line(ctx, vpx - half, y, vpx + half, y, 'rgba(0,0,0,.34)', 3);
+      line(ctx, vpx - half, y + 3, vpx + half, y + 3, 'rgba(180,235,225,.05)', 1.5);
+    }
+    line(ctx, vpx, H * 0.56, vpx, H, 'rgba(0,0,0,.25)', 3);
+    // puddles reflecting the gate lamp
+    for (const [px, py, prx, pry] of [[0.50, 0.70, 0.07, 0.016], [0.44, 0.83, 0.11, 0.024], [0.60, 0.93, 0.10, 0.022]]) {
+      glowEllipse(ctx, W * px, H * py, W * prx, H * pry, 'rgba(255,205,130,.16)');
+      ctx.fillStyle = 'rgba(180,235,235,.06)'; ctx.beginPath(); ctx.ellipse(W * px, H * py, W * prx, H * pry, 0, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // LEFT: house wall in perspective
+    const wallX = W * 0.45;
+    const wall = ctx.createLinearGradient(0, 0, wallX, H * 0.7);
+    wall.addColorStop(0, '#0a2025'); wall.addColorStop(1, '#0c262a');
+    poly(ctx, [[0, 0], [wallX, H * 0.30], [wallX, H * 0.56], [0, H]], wall);
+    ctx.save();
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(wallX, H * 0.30); ctx.lineTo(wallX, H * 0.56); ctx.lineTo(0, H); ctx.closePath(); ctx.clip();
+    for (let i = 0; i <= 14; i++) {
+      const yL = H * (i / 14) * 1.15;
+      line(ctx, 0, yL, wallX, vpy + (yL - vpy) * (1 - wallX / vpx), 'rgba(0,0,0,.3)', 2.5);
+    }
+    // lit window on the wall
+    const wx0 = W * 0.10, wx1 = W * 0.27;
+    const yAt = (x, yL) => vpy + (yL - vpy) * (1 - x / vpx);
+    poly(ctx, [[wx0, yAt(wx0, H * 0.20)], [wx1, yAt(wx1, H * 0.20)], [wx1, yAt(wx1, H * 0.66)], [wx0, yAt(wx0, H * 0.66)]], '#1b3a3d');
+    poly(ctx, [[wx0 + 8, yAt(wx0, H * 0.225)], [wx1 - 8, yAt(wx1, H * 0.225)], [wx1 - 8, yAt(wx1, H * 0.635)], [wx0 + 8, yAt(wx0, H * 0.635)]], 'rgba(255,203,120,.72)');
+    poly(ctx, [[wx0 + 8, yAt(wx0, H * 0.225)], [wx1 - 8, yAt(wx1, H * 0.225)], [wx1 - 8, yAt(wx1, H * 0.635)], [wx0 + 8, yAt(wx0, H * 0.635)]], 'rgba(255,214,140,.25)');
+    const midX = (wx0 + wx1) / 2;
+    line(ctx, midX, yAt(midX, H * 0.225), midX, yAt(midX, H * 0.635), 'rgba(15,35,35,.85)', 5);
+    line(ctx, wx0 + 8, yAt((wx0 + wx1) / 2, H * 0.43), wx1 - 8, yAt((wx0 + wx1) / 2, H * 0.43), 'rgba(15,35,35,.85)', 5);
+    glowEllipse(ctx, W * 0.20, H * 0.76, W * 0.26, H * 0.14, 'rgba(255,200,120,.14)');
+    ctx.restore();
+
+    // downspout on the wall near the gate
+    line(ctx, wallX - W * 0.025, H * 0.30, wallX - W * 0.025, H * 0.60, '#0a1c1e', 9);
+    line(ctx, wallX - W * 0.029, H * 0.30, wallX - W * 0.029, H * 0.60, 'rgba(170,230,220,.14)', 2);
+
+    // RIGHT: wooden fence in perspective
+    const fxWall = W * 0.57;
+    poly(ctx, [[W, H * 0.04], [fxWall, H * 0.30], [fxWall, H * 0.56], [W, H * 0.94]], '#0b1e20');
+    const nBoards = 26;
+    for (let i = 0; i < nBoards; i++) {
+      const u0 = i / nBoards, u1 = (i + 1) / nBoards;
+      const xa = fxWall + (W - fxWall) * (u0 * u0 * 0.35 + u0 * 0.65);
+      const xb = fxWall + (W - fxWall) * (u1 * u1 * 0.35 + u1 * 0.65);
+      const topA = H * (0.30 - 0.26 * Math.pow(u0, 1.6)), botA = H * (0.56 + 0.38 * Math.pow(u0, 1.5));
+      const topB = H * (0.30 - 0.26 * Math.pow(u1, 1.6)), botB = H * (0.56 + 0.38 * Math.pow(u1, 1.5));
+      const shade = 0.84 + 0.16 * Math.sin(i * 1.7);
+      poly(ctx, [[xa, topA], [xb, topB], [xb, botB], [xa, botA]], `rgb(${Math.round(13 + 4 * shade)},${Math.round(38 + 6 * shade)},${Math.round(41 + 6 * shade)})`);
+      line(ctx, xb, topB, xb, botB, 'rgba(0,0,0,.32)', 2);
+    }
+    // fence rails
+    for (const ry of [0.40, 0.68, 0.86]) {
+      const yNear = H * ry, yFar = vpy + (yNear - vpy) * (1 - fxWall / vpx) * 0.98;
+      line(ctx, fxWall, yFar, W, yNear, 'rgba(10,28,30,.9)', 7);
+      line(ctx, fxWall, yFar - 2, W, yNear - 2, 'rgba(170,230,220,.08)', 2);
+    }
+
+    // GATE at the end
+    const gx0 = W * 0.44, gx1 = W * 0.58, gy0 = H * 0.285, gy1 = H * 0.565;
+    poly(ctx, [[gx0, gy0], [gx1, gy0], [gx1, gy1], [gx0, gy1]], '#081a1d');
+    for (let i = 1; i < 8; i++) line(ctx, gx0 + i * (gx1 - gx0) / 8, gy0, gx0 + i * (gx1 - gx0) / 8, gy1, 'rgba(0,0,0,.45)', 2.5);
+    for (const ry of [0.33, 0.50]) line(ctx, gx0, H * ry, gx1, H * ry, 'rgba(150,220,212,.12)', 3);
+    ctx.strokeStyle = 'rgba(170,230,220,.2)'; ctx.lineWidth = 3; ctx.strokeRect(gx0, gy0, gx1 - gx0, gy1 - gy0);
+    // light leaking under the gate
+    glowEllipse(ctx, W * 0.51, H * 0.585, W * 0.11, H * 0.03, 'rgba(255,205,130,.28)');
+    ctx.fillStyle = 'rgba(255,214,145,.28)'; ctx.fillRect(gx0, gy1 - 4, gx1 - gx0, 5);
+
+    // gate lamp
+    const lf = 0.88 + 0.08 * Math.sin(t * 5.1) + (Math.sin(t * 23) > 0.97 ? -0.2 : 0);
+    glow(ctx, W * 0.51, H * 0.255, W * 0.14 * lf, `rgba(255,200,110,${0.4 * lf})`);
+    ctx.fillStyle = '#0a1c1e'; ctx.fillRect(W * 0.503, H * 0.22, W * 0.014, H * 0.025);
+    ctx.fillStyle = `rgba(255,228,165,${0.95 * lf})`; ctx.beginPath(); ctx.ellipse(W * 0.51, H * 0.252, W * 0.009, H * 0.012, 0, 0, Math.PI * 2); ctx.fill();
+
+    // AC condenser unit on the left
+    const acx = W * 0.035, acy = H * 0.60, acw = W * 0.17, ach = H * 0.27;
+    glowEllipse(ctx, acx + acw / 2, acy + ach + 8, acw * 0.8, H * 0.03, 'rgba(0,0,0,.5)');
+    fillRR(ctx, acx, acy, acw, ach, 6, '#0e2629');
+    ctx.strokeStyle = 'rgba(170,230,225,.14)'; ctx.lineWidth = 2; ctx.strokeRect(acx + 6, acy + 6, acw - 12, ach - 12);
+    const fanx = acx + acw * 0.5, fany = acy + ach * 0.45, fanr = Math.min(acw, ach) * 0.34;
+    ctx.fillStyle = '#061417'; ctx.beginPath(); ctx.arc(fanx, fany, fanr, 0, Math.PI * 2); ctx.fill();
+    ctx.save(); ctx.translate(fanx, fany); ctx.rotate(t * 5.5);
+    ctx.strokeStyle = 'rgba(140,200,195,.28)'; ctx.lineWidth = fanr * 0.28; ctx.lineCap = 'butt';
+    for (let i = 0; i < 3; i++) { ctx.rotate(Math.PI * 2 / 3); ctx.beginPath(); ctx.arc(0, 0, fanr * 0.6, 0, Math.PI * 0.55); ctx.stroke(); }
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(160,225,220,.22)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(fanx, fany, fanr, 0, Math.PI * 2); ctx.stroke();
+    line(ctx, acx + 10, acy + ach * 0.84, acx + acw - 10, acy + ach * 0.84, 'rgba(0,0,0,.4)', 3);
+    line(ctx, acx + acw, acy + ach * 0.75, wallX, acy + ach * 0.55, '#0b1c1e', 6);
+    line(ctx, acx + acw, acy + ach * 0.82, wallX, acy + ach * 0.62, '#0b1c1e', 5);
+
+    // trash bin on the right
+    const tx = W * 0.76, tby = H * 0.88;
+    glowEllipse(ctx, tx + W * 0.06, tby + 4, W * 0.09, H * 0.02, 'rgba(0,0,0,.45)');
+    poly(ctx, [[tx, H * 0.60], [tx + W * 0.13, H * 0.585], [tx + W * 0.115, tby], [tx + W * 0.012, tby]], '#0c2225');
+    poly(ctx, [[tx - W * 0.01, H * 0.60], [tx + W * 0.065, H * 0.56], [tx + W * 0.14, H * 0.585], [tx + W * 0.13, H * 0.602]], '#0f2a2d');
+    ctx.fillStyle = 'rgba(170,230,225,.10)'; ctx.fillRect(tx + W * 0.016, H * 0.66, W * 0.012, H * 0.18);
+    line(ctx, tx + W * 0.125, H * 0.63, tx + W * 0.15, H * 0.63, '#08191b', 6);
+
+    // potted shrub near the camera
+    ctx.fillStyle = '#0b2022'; ctx.beginPath(); ctx.ellipse(W * 0.10, H * 0.93, W * 0.085, H * 0.06, 0, 0, Math.PI * 2); ctx.fill();
+    const sw = Math.sin(t * 1.4) * 4;
+    ctx.fillStyle = '#0d2a24';
+    for (const [ox, oy, rx, ry] of [[0.07, 0.885, 0.045, 0.035], [0.115, 0.875, 0.05, 0.04], [0.155, 0.895, 0.04, 0.03]]) {
+      ctx.beginPath(); ctx.ellipse(W * ox + sw, H * oy, W * rx, H * ry, 0, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // drifting leaves
+    for (let i = 0; i < 11; i++) {
+      const sp = 0.045 + (i % 4) * 0.018;
+      const u = ((t * sp + i * 0.173) % 1.12) - 0.06;
+      const x = W * u;
+      const y = H * (0.42 + 0.50 * ((i * 0.31) % 1)) + Math.sin(t * 1.5 + i) * 20;
+      const sz = 0.7 + 0.5 * ((i * 0.17) % 1);
+      ctx.save(); ctx.translate(x, y); ctx.rotate(t * (0.8 + (i % 3) * 0.25) + i);
+      ctx.fillStyle = `rgba(${150 + (i % 3) * 20},${120 + (i % 2) * 30},70,${0.42 + 0.18 * Math.sin(t * 2 + i)})`;
+      ctx.beginPath(); ctx.ellipse(0, 0, 12 * sz, 5 * sz, 0, 0, Math.PI * 2); ctx.fill();
+      line(ctx, -11 * sz, 0, 11 * sz, 0, 'rgba(60,45,20,.5)', 1.5);
+      ctx.restore();
+    }
+
+    grain(ctx, W, H);
+    vignette(ctx, W, H);
+  }
+
+  // Garage: camera mounted high above the garage door, tilted down at the concrete apron
+  function sceneGarage(ctx, W, H, t) {
+    let g = ctx.createLinearGradient(0, H * 0.10, 0, H);
+    g.addColorStop(0, '#0f2529'); g.addColorStop(0.45, '#0c2024'); g.addColorStop(1, '#081619');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+    // subtle concrete bands
+    for (let i = 0; i < 5; i++) {
+      ctx.fillStyle = i % 2 ? 'rgba(150,220,215,.018)' : 'rgba(0,0,0,.04)';
+      ctx.fillRect(0, H * (0.14 + i * 0.17), W, H * 0.085);
+    }
+
+    // grass strips either side of the driveway
+    let sg = ctx.createLinearGradient(0, H * 0.10, 0, H);
+    sg.addColorStop(0, '#081a14'); sg.addColorStop(1, '#05110d');
+    poly(ctx, [[0, H * 0.10], [W * 0.045, H * 0.10], [W * 0.005, H], [0, H]], sg);
+    poly(ctx, [[W, H * 0.10], [W * 0.955, H * 0.10], [W * 0.995, H], [W, H]], sg);
+
+    // expansion joints: lengthwise lines converge toward the bottom of the frame
+    const vpx = W * 0.50, vpy = H * 2.0;
+    for (const xTop of [0.06, 0.29, 0.50, 0.71, 0.94]) {
+      const xb = vpx + (W * xTop - vpx) * ((H - H * 0.10) / (vpy - H * 0.10));
+      line(ctx, W * xTop, H * 0.10, xb, H, 'rgba(0,0,0,.34)', 3.5);
+      line(ctx, W * xTop + 2, H * 0.10, xb + 2, H, 'rgba(180,235,225,.04)', 1.5);
+    }
+    // cross joints, closer together near the door
+    for (const [yy, th] of [[0.30, 2], [0.52, 3], [0.79, 4]]) {
+      line(ctx, 0, H * yy, W, H * yy, 'rgba(0,0,0,.32)', th);
+      line(ctx, 0, H * yy + 3, W, H * yy + 3, 'rgba(180,235,225,.045)', 1.5);
+    }
+    // stains and a shallow puddle catching the wall lamp
+    glowEllipse(ctx, W * 0.36, H * 0.47, W * 0.11, H * 0.055, 'rgba(0,0,0,.28)');
+    glowEllipse(ctx, W * 0.66, H * 0.60, W * 0.085, H * 0.045, 'rgba(0,0,0,.22)');
+    ctx.fillStyle = 'rgba(160,220,220,.05)'; ctx.beginPath(); ctx.ellipse(W * 0.61, H * 0.37, W * 0.075, H * 0.028, 0.15, 0, Math.PI * 2); ctx.fill();
+    glowEllipse(ctx, W * 0.61, H * 0.37, W * 0.075, H * 0.028, 'rgba(255,205,130,.10)');
+
+    // ---- top of frame: base of the garage door + wall, seen from above ----
+    const wallH = H * 0.13;
+    for (const [x0, x1] of [[0, W * 0.10], [W * 0.90, W]]) {
+      ctx.fillStyle = '#081a1d'; ctx.fillRect(x0, 0, x1 - x0, wallH);
+      for (let y = 10; y < wallH; y += 16) line(ctx, x0, y, x1, y, 'rgba(0,0,0,.3)', 2);
+      ctx.fillStyle = 'rgba(170,230,220,.06)'; ctx.fillRect(x0, 0, x1 - x0, 2);
+    }
+    const dg = ctx.createLinearGradient(0, 0, 0, wallH);
+    dg.addColorStop(0, '#163a3f'); dg.addColorStop(1, '#0d262a');
+    ctx.fillStyle = dg; ctx.fillRect(W * 0.10, 0, W * 0.80, wallH);
+    line(ctx, W * 0.10, wallH * 0.42, W * 0.90, wallH * 0.42, 'rgba(0,0,0,.45)', 3);
+    line(ctx, W * 0.10, wallH * 0.44, W * 0.90, wallH * 0.44, 'rgba(180,235,225,.06)', 2);
+    ctx.fillStyle = '#061114'; ctx.fillRect(W * 0.10, wallH - 6, W * 0.80, 8);
+    ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(0, wallH, W, H * 0.02);
+    line(ctx, 0, wallH, W, wallH, 'rgba(160,225,220,.16)', 2);
+    line(ctx, W * 0.10, 0, W * 0.10, wallH, 'rgba(0,0,0,.4)', 3);
+    line(ctx, W * 0.90, 0, W * 0.90, wallH, 'rgba(0,0,0,.4)', 3);
+
+    // exterior wall lamps: bright one on the right, dimmer one on the left
+    const lf = 0.92 + 0.06 * Math.sin(t * 4.2);
+    const lx = W * 0.935, ly = H * 0.085;
+    glow(ctx, lx, ly, W * 0.10 * lf, `rgba(255,205,125,${0.36 * lf})`);
+    ctx.fillStyle = `rgba(255,232,170,${0.95 * lf})`; ctx.beginPath(); ctx.ellipse(lx, ly, W * 0.010, H * 0.016, 0, 0, Math.PI * 2); ctx.fill();
+    glowEllipse(ctx, W * 0.76, H * 0.24, W * 0.30, H * 0.20, `rgba(255,200,120,${0.15 * lf})`);
+    glow(ctx, W * 0.065, H * 0.085, W * 0.07, 'rgba(255,205,125,.22)');
+    ctx.fillStyle = 'rgba(255,228,165,.8)'; ctx.beginPath(); ctx.ellipse(W * 0.065, H * 0.085, W * 0.008, H * 0.013, 0, 0, Math.PI * 2); ctx.fill();
+    glowEllipse(ctx, W * 0.18, H * 0.22, W * 0.22, H * 0.16, 'rgba(255,200,120,.10)');
+
+    // recycling bins tucked against the left wall near the door
+    for (const [bx, br, by] of [[0.045, 0.040, 0.245], [0.105, 0.050, 0.285]]) {
+      glowEllipse(ctx, W * bx + W * 0.012, H * by + H * 0.075, W * br * 1.25, H * 0.02, 'rgba(0,0,0,.5)');
+      ctx.fillStyle = '#0e2629'; ctx.beginPath(); ctx.ellipse(W * bx + W * 0.012, H * by + H * 0.035, W * br * 0.78, H * 0.065, -0.08, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#164046'; ctx.beginPath(); ctx.ellipse(W * bx + W * 0.012, H * by + H * 0.022, W * br * 0.9, H * 0.028, -0.08, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(180,240,230,.18)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(W * bx + W * 0.012, H * by + H * 0.022, W * br * 0.9, H * 0.028, -0.08, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = '#0a1c1e'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(W * bx + W * 0.012, H * by + H * 0.004, W * br * 0.22, Math.PI, Math.PI * 2); ctx.stroke();
+    }
+
+    // leaves blown onto the apron
+    for (const [lx2, ly2, r, a] of [[0.22, 0.66, 0.5, 0.42], [0.73, 0.84, -0.7, 0.36], [0.58, 0.93, 0.2, 0.3], [0.31, 0.88, 1.1, 0.32], [0.84, 0.55, -0.3, 0.34], [0.48, 0.71, 0.8, 0.28]]) {
+      ctx.save(); ctx.translate(W * lx2, H * ly2); ctx.rotate(r + Math.sin(t * 0.8 + lx2 * 10) * 0.15);
+      ctx.fillStyle = `rgba(${150 + (a * 60) | 0},120,70,${a})`;
+      ctx.beginPath(); ctx.ellipse(0, 0, W * 0.012, W * 0.005, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    // cat crossing the apron
+    const period = 17, ph = (t % period) / period;
+    if (ph > 0.12 && ph < 0.66) {
+      const u = (ph - 0.12) / 0.54;
+      const cx = W * (0.98 - u * 0.96);
+      const cy = H * (0.60 + 0.08 * Math.sin(u * Math.PI));
+      glowEllipse(ctx, cx + W * 0.008, cy + H * 0.010, W * 0.052, H * 0.014, 'rgba(0,0,0,.5)');
+      drawCat(ctx, cx, cy, H / 540 * 1.3, '#020a0c', t, -1, 'rgba(160,255,210,.85)');
+    }
+
+    // drifting dust in the lamp light
+    for (let i = 0; i < 10; i++) {
+      const dx = W * (0.55 + 0.42 * ((i * 0.37 + Math.sin(t * 0.18 + i) * 0.05 + 1) % 1));
+      const dy = H * (0.12 + 0.52 * ((i * 0.53 + Math.sin(t * 0.14 + i * 2) * 0.05 + 1) % 1));
+      ctx.fillStyle = `rgba(215,250,240,${0.08 + 0.12 * Math.abs(Math.sin(t * 0.7 + i * 1.3)) * lf})`;
+      ctx.beginPath(); ctx.arc(dx, dy, 1.3 + (i % 3) * 0.5, 0, Math.PI * 2); ctx.fill();
+    }
+
+    grain(ctx, W, H);
     vignette(ctx, W, H);
   }
 
@@ -727,4 +1290,14 @@
   if (helpModal) helpModal.addEventListener('click', (ev) => {
     if (ev.target === helpModal || ev.target.closest('[data-close]')) helpModal.hidden = true;
   });
+
+  // Deep links, e.g. demo/#feed=front_door
+  function openFeedFromHash() {
+    const m = /^#feed=([a-z_]+)$/.exec(location.hash);
+    if (!m) return;
+    const id = 'camera.' + m[1];
+    if (states[id]) openFeed(id);
+  }
+  window.addEventListener('hashchange', openFeedFromHash);
+  openFeedFromHash();
 })();

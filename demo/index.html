@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>S.A.R.R Live Demo — Sarr Studios</title>
-  <meta name="description" content="Interactive S.A.R.R dashboard demo with simulated data and dummy camera feeds. No Home Assistant required.">
+  <meta name="description" content="Interactive S.A.R.R dashboard demo with simulated data and simulated camera feeds. No Home Assistant required.">
   <meta name="theme-color" content="#030a0d">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <style>
@@ -105,7 +105,7 @@
   </main>
 
   <footer class="demo-foot">
-    <b>Demo notice:</b> Sarr Studios is not affiliated with, sponsored by, or endorsed by X-Sense, Reolink, Home Assistant, Frigate, Ecobee, or any other third-party brand mentioned. All product names and trademarks belong to their respective owners. This demo uses simulated data and placeholder camera scenes only.
+    <b>Demo notice:</b> Sarr Studios is not affiliated with, sponsored by, or endorsed by X-Sense, Reolink, Home Assistant, Frigate, Ecobee, or any other third-party brand mentioned. All product names and trademarks belong to their respective owners. This demo uses simulated data and simulated camera scenes only.
   </footer>
 
   <div id="demoToast" role="status" aria-live="polite"></div>
@@ -133,12 +133,12 @@
       </div>
       <div class="feed-tabs" id="feedTabs"></div>
       <div class="feed-screen">
-        <canvas id="feedCanvas" width="960" height="540"></canvas>
+        <canvas id="feedCanvas" width="1280" height="720"></canvas>
         <div class="feed-scan"></div>
         <div class="feed-tag" id="feedTag">CAM 01</div>
         <div class="feed-rec"><i></i>REC · DEMO</div>
         <div class="feed-stamp" id="feedStamp">—</div>
-        <div class="feed-notreal">PLACEHOLDER SCENE</div>
+        <div class="feed-notreal">SIMULATED SCENE</div>
       </div>
       <div class="feed-foot"><span id="feedEntity">camera.front_door</span><span>Simulated feed for demo purposes only</span></div>
     </div>
@@ -156,7 +156,7 @@
         <li><b>Lights:</b> click a bulb marker on the plan to turn that room light on or off.</li>
         <li><b>Doors &amp; windows:</b> hover for status; click to bypass. Use the bypass list or CLEAR ALL to clear it.</li>
         <li><b>Sensors:</b> click any marker, safety row, room row, thermostat, or lock to open its demo entity card.</li>
-        <li><b>Cameras:</b> click a camera row to open its placeholder feed (five fake feeds — nothing real).</li>
+        <li><b>Cameras:</b> click a camera row to open a simulated night feed (five generated scenes — no real cameras).</li>
         <li><b>Fan:</b> use the Living Room Fan button at the bottom-left of the plan.</li>
         <li><b>It runs itself:</b> doors and windows open and close, occupancy flips, thermostats drift, and PC vitals move on a timer.</li>
       </ul>

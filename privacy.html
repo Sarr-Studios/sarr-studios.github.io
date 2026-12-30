@@ -14,7 +14,13 @@
       <img src="assets/favicon.svg" alt="Sarr Studios shield">
       <span>SARR STUDIOS</span>
     </a>
-    <nav><a href="index.html#voice">Sarr Voice</a><a href="index.html#contact">Contact</a></nav>
+    <nav>
+      <a href="index.html#voice"><span class="pre">S.A.R.R </span>Voice</a>
+      <a href="index.html#console"><span class="pre">S.A.R.R </span>Console</a>
+      <a href="index.html#home"><span class="pre">S.A.R.R </span>Dashboards</a>
+      <a href="index.html#book">Book</a>
+      <a href="index.html#contact">Contact</a>
+    </nav>
   </div>
 </header>
 <main class="wrap privacy">
@@ -24,7 +30,7 @@
 
   <h2>What the app handles</h2>
   <ul>
-    <li><strong>Voice recordings (full mode):</strong> When you tap TALK, the app records microphone audio and sends it over your local network (or your own Tailscale connection) to the S.A.R.R Voice bridge on your own PC. Transcriptions are performed locally on that PC with whisper.cpp. Recordings are not sent to the developer.</li>
+    <li><strong>Voice recordings (full mode):</strong> When you tap TALK, the app records microphone audio and sends it over your local network or your own VPN (WireGuard on Android; Tailscale on iPhone when available) to the S.A.R.R Voice bridge on your own PC. Transcriptions are performed locally on that PC with whisper.cpp. Recordings are not sent to the developer.</li>
     <li><strong>Reply text and speech synthesis (full mode):</strong> Your PC bridge sends your message to the OpenCode model/provider you configured in OpenCode, and sends the reply text to Microsoft's online Edge text-to-speech service to generate spoken audio. Those services process the text under their own privacy policies.</li>
     <li><strong>Demo mode:</strong> Demo mode uses sample replies generated on the phone. Voice input uses the Android speech-recognition service available on your phone, replies are spoken with the phone's built-in text-to-speech engine, and no PC bridge is contacted.</li>
     <li><strong>Settings:</strong> Bridge address, chosen voice, pause length, open-mic, visual and demo preferences are stored only in the app's private storage on your device. Uninstalling the app removes them.</li>
