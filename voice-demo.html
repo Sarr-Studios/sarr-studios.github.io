@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Voice demo — Sarr Studios</title>
+  <meta name="description" content="Try the S.A.R.R Voice browser demo: a live mic wave, a thinking neural brain, and a speaking wave with sample replies spoken by your browser. No PC, no account, nothing sent to a server.">
+  <meta name="theme-color" content="#030a0d">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="voice-demo.css">
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="index.html" style="text-decoration:none">
+      <img src="assets/favicon.svg" alt="Sarr Studios shield">
+      <span>SARR STUDIOS</span>
+    </a>
+    <nav>
+      <a href="index.html#voice"><span class="pre">S.A.R.R </span>Voice</a>
+      <a href="voice-demo.html" aria-current="page">Voice Demo</a>
+      <a href="index.html#console"><span class="pre">S.A.R.R </span>Console</a>
+      <a href="index.html#home">Dashboards</a>
+      <a href="book.html">Book</a>
+      <a href="index.html#contact">Contact</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="vdemo">
+    <div class="wrap">
+      <div class="vdemo-head">
+        <div class="eyebrow">Live browser demo</div>
+        <h1>Talk to <span>Sarr</span>.</h1>
+        <p>Tap TALK and speak — or type below. Your browser listens, the mic wave moves with the room, a neural brain appears while Sarr thinks, and the reply is spoken aloud. It's a sample demo: replies are canned and everything stays in your browser.</p>
+      </div>
+
+      <div class="vdemo-card">
+        <div class="vdemo-stage-col">
+          <canvas id="demoStage" aria-label="Sarr visual stage: voice waves, thinking brain, speaking wave"></canvas>
+          <div class="demo-status" id="demoStatus">Tap TALK and speak — sample replies only</div>
+        </div>
+        <div class="demo-chat" id="demoChat" aria-live="polite">
+          <div class="demo-bubble sarr">Hi, I'm Sarr. This is the browser demo with sample replies — tap TALK and say hello, or type below.</div>
+        </div>
+        <div class="demo-controls">
+          <input id="demoInput" type="text" placeholder="Or type a message…" autocomplete="off" aria-label="Type a message to Sarr">
+          <button id="demoSend" class="btn ghost" type="button">SEND</button>
+          <button id="demoTalk" class="demo-talk" type="button" aria-label="Talk to Sarr">
+            <img src="assets/favicon.svg" alt="">
+            <span>TALK</span>
+          </button>
+        </div>
+        <p class="demo-note">Demo only: replies are sample text, speech uses your browser's built-in voice, and nothing is sent to any server. Voice recognition needs a browser that supports the Web Speech API (Chrome, Edge, Safari) and works on HTTPS; typing works everywhere.</p>
+      </div>
+
+      <div class="vdemo-extra">
+        <div class="card">
+          <h3>What you're seeing</h3>
+          <p>The centered teal mic wave when listening, the green-and-amber neural brain while thinking, and the amber speaking wave — the same visual language as the Android app.</p>
+        </div>
+        <div class="card">
+          <h3>The real app</h3>
+          <p>In S.A.R.R Voice, your recording goes to your own PC, whisper.cpp transcribes it locally, OpenCode writes the answer, and Microsoft neural voices speak it back.</p>
+          <p><a href="index.html#voice">Learn about S.A.R.R Voice →</a></p>
+        </div>
+        <div class="card">
+          <h3>No cloud, no account</h3>
+          <p>This page is plain HTML, CSS and JavaScript. No API keys, no analytics, no server — and your microphone audio never leaves the browser.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap" style="width:100%">
+    <div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap">
+      <span>© 2026 Sarr Studios. All rights reserved.</span>
+      <span><a href="index.html">Home</a> · <a href="demo/">Dashboard demo</a> · <a href="progress.html">Progress</a> · <a href="privacy.html">Privacy policy</a> · <a href="mailto:contact@sarrstudios.com">Contact</a></span>
+    </div>
+    <p class="disclaimer">Sarr Studios is not affiliated with, sponsored by, or endorsed by X-Sense, Reolink, Home Assistant, Frigate, Ecobee, or any other third-party brand mentioned. All product names and trademarks belong to their respective owners.</p>
+  </div>
+</footer>
+<script src="demo.js" defer></script>
+</body>
+</html>
