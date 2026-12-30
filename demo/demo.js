@@ -545,51 +545,61 @@
     ctx.restore();
   }
 
-  // Front Door: elevated corner mount under the porch eave, looking down at the door and deck
-  function sceneFrontDoor(ctx, W, H, t) {
-    skyGrad(ctx, W, H, [[0, '#04101a'], [1, '#0a2027']], 0.34);
-    drawStars(ctx, W, H, t, 0.18);
-    drawMoon(ctx, W * 0.10, H * 0.09, H * 0.028);
 
-    // yard beyond the porch railing (left)
-    ctx.fillStyle = '#07171a'; ctx.fillRect(0, H * 0.16, W * 0.40, H * 0.36);
-    for (let x = -12; x < W * 0.40; x += W * 0.034) {
-      ctx.fillStyle = '#0a1e20'; ctx.fillRect(x, H * 0.20, W * 0.026, H * 0.34);
-      ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillRect(x + W * 0.026, H * 0.20, 4, H * 0.34);
+  // Top-down cat silhouette for the overhead cameras
+  function drawCatTop(ctx, x, y, s, color, t, face, eye) {
+    ctx.save(); ctx.translate(x, y); ctx.scale((face || 1) * s, s);
+    const gait = Math.sin(t * 8) * 2.4;
+    ctx.fillStyle = color; ctx.strokeStyle = color;
+    // tail
+    ctx.lineWidth = 4.4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-20, -1); ctx.bezierCurveTo(-34, -5 + Math.sin(t * 3) * 2, -45, 3 + Math.sin(t * 3) * 3, -41, 15 + Math.sin(t * 3) * 4); ctx.stroke();
+    // paws peeking from under the body, alternating as it walks
+    for (const [lx, side, lag] of [[-15, 1, 1], [-7, 1, -1], [8, 1, -1], [15, 1, 1], [-15, -1, -1], [-7, -1, 1], [8, -1, 1], [15, -1, -1]]) {
+      ctx.beginPath(); ctx.ellipse(lx + gait * lag * 0.55, side * 8.4, 4.8, 2.7, 0, 0, Math.PI * 2); ctx.fill();
     }
-    ctx.fillStyle = '#0c2224'; ctx.fillRect(0, H * 0.22, W * 0.40, 7); ctx.fillRect(0, H * 0.34, W * 0.40, 7);
-    let yg = ctx.createLinearGradient(0, H * 0.50, 0, H * 0.90);
-    yg.addColorStop(0, '#0a1f19'); yg.addColorStop(1, '#061310');
-    poly(ctx, [[0, H * 0.50], [W * 0.37, H * 0.50], [W * 0.37, H * 0.62], [0, H * 0.88]], yg);
-    // hedge row along the fence base
-    for (let i = 0; i < 5; i++) {
-      ctx.fillStyle = '#08160f';
-      ctx.beginPath(); ctx.ellipse(W * (0.04 + i * 0.075), H * 0.505, W * 0.05, H * 0.032, 0, 0, Math.PI * 2); ctx.fill();
-    }
-
-    // house wall; base line slopes down to the right because that side is closer to the camera
-    const base0 = (x) => H * (0.48 + (x / W) * 0.15);
-    const wallL = W * 0.34;
-    ctx.save();
-    ctx.beginPath(); ctx.moveTo(wallL, 0); ctx.lineTo(W, 0); ctx.lineTo(W, base0(W)); ctx.lineTo(wallL, base0(wallL)); ctx.closePath(); ctx.clip();
-    const wg = ctx.createLinearGradient(wallL, 0, W, H * 0.6);
-    wg.addColorStop(0, '#0a2227'); wg.addColorStop(0.55, '#0e2b30'); wg.addColorStop(1, '#0a2025');
-    ctx.fillStyle = wg; ctx.fillRect(wallL, 0, W - wallL, H * 0.7);
-    // siding lines parallel to the wall base
-    for (let i = -1; i < 16; i++) {
-      const yL = base0(wallL) - H * 0.235 - i * H * 0.036;
-      line(ctx, wallL, yL, W, yL + (base0(W) - base0(wallL)), 'rgba(0,0,0,.30)', 2);
-      line(ctx, wallL, yL + 2.5, W, yL + (base0(W) - base0(wallL)) + 2.5, 'rgba(160,230,220,.05)', 1.5);
+    // back, haunch, shoulders, head
+    ctx.beginPath(); ctx.ellipse(-3, 0, 22, 8.3, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(-14, 0, 12, 8.9, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(13, 0, 10, 8, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(21, 0, 8.2, 0, Math.PI * 2); ctx.fill();
+    // ears pointing forward
+    ctx.beginPath(); ctx.moveTo(21, -6); ctx.lineTo(27, -12); ctx.lineTo(29, -3); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(21, 6); ctx.lineTo(27, 12); ctx.lineTo(29, 3); ctx.closePath(); ctx.fill();
+    // eyes catching the light
+    if (eye) {
+      ctx.fillStyle = eye;
+      ctx.beginPath(); ctx.arc(25, -2.7, 1.3, 0, Math.PI * 2); ctx.arc(25, 2.7, 1.3, 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
-    // corner trim at the wall edge
-    ctx.fillStyle = '#102a2e'; ctx.fillRect(wallL - W * 0.014, 0, W * 0.028, base0(wallL));
-    ctx.fillStyle = 'rgba(180,240,230,.10)'; ctx.fillRect(wallL - W * 0.014, 0, W * 0.005, base0(wallL));
-    // base trim along the bottom of the wall
-    poly(ctx, [[wallL, base0(wallL) - H * 0.022], [W, base0(W) - H * 0.022], [W, base0(W)], [wallL, base0(wallL)]], '#102227');
+  }
 
-    // ---- door drawn as a perspective quad ----
-    const dTL = [W * 0.595, H * 0.085], dTR = [W * 0.815, H * 0.052], dBR = [W * 0.845, base0(W * 0.845) - H * 0.006], dBL = [W * 0.595, base0(W * 0.595) - H * 0.006];
+  // ---- Front Door: mounted high on the porch ceiling corner, looking steeply down ----
+  function sceneFrontDoor(ctx, W, H, t) {
+    const baseY = (x) => H * (0.40 + 0.14 * (x / W)); // wall meets deck; closer/lower on the right
+    const flick = 0.92 + 0.06 * Math.sin(t * 5.3) + (Math.sin(t * 31) > 0.985 ? -0.25 : 0);
+
+    // wall fills the top of frame — no sky or horizon, because the camera is pitched down
+    ctx.save();
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(W, 0); ctx.lineTo(W, baseY(W)); ctx.lineTo(0, baseY(0)); ctx.closePath(); ctx.clip();
+    const wg = ctx.createLinearGradient(0, 0, W * 0.7, H * 0.55);
+    wg.addColorStop(0, '#0d2a30'); wg.addColorStop(0.55, '#0b2429'); wg.addColorStop(1, '#071a1e');
+    ctx.fillStyle = wg; ctx.fillRect(0, 0, W, H * 0.62);
+    // siding lines parallel to the wall base
+    for (let i = -1; i < 9; i++) {
+      const yL = baseY(0) - H * 0.045 - i * H * 0.045;
+      line(ctx, 0, yL, W, yL + (baseY(W) - baseY(0)), 'rgba(0,0,0,.30)', 2.5);
+      line(ctx, 0, yL + 3, W, yL + (baseY(W) - baseY(0)) + 3, 'rgba(170,235,225,.05)', 1.5);
+    }
+    glowEllipse(ctx, W * 0.50, H * 0.26, W * 0.22, H * 0.34, `rgba(255,196,110,${0.26 * flick})`);
+    ctx.restore();
+    // base trim along the bottom of the wall
+    poly(ctx, [[0, baseY(0) - H * 0.022], [W, baseY(W) - H * 0.022], [W, baseY(W)], [0, baseY(0)]], '#11262b');
+    line(ctx, 0, baseY(0) - H * 0.022, W, baseY(W) - H * 0.022, 'rgba(190,240,230,.12)', 2);
+
+    // door: wide at the top near the high camera, tapering toward the floor
+    const dTL = [W * 0.545, H * 0.045], dTR = [W * 0.835, H * 0.030];
+    const dBR = [W * 0.775, baseY(W * 0.775) - H * 0.004], dBL = [W * 0.598, baseY(W * 0.598) - H * 0.004];
     const qp = (u, v) => {
       const tx = dTL[0] + (dTR[0] - dTL[0]) * u, ty = dTL[1] + (dTR[1] - dTL[1]) * u;
       const bx = dBL[0] + (dBR[0] - dBL[0]) * u, by = dBL[1] + (dBR[1] - dBL[1]) * u;
@@ -603,134 +613,112 @@
         pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.stroke();
       }
     };
-    // door frame
-    qquad(-0.07, -0.035, 1.07, 1.02, '#1a3b40', 'rgba(190,240,230,.14)', 2);
-    // door slab
+    // door frame + slab
+    qquad(-0.08, -0.04, 1.08, 1.03, '#1a3b40', 'rgba(190,240,230,.15)', 2.5);
     const dgr = ctx.createLinearGradient(dTL[0], dTL[1], dBR[0], dBR[1]);
-    dgr.addColorStop(0, '#1b4349'); dgr.addColorStop(0.5, '#153a40'); dgr.addColorStop(1, '#0f2d32');
+    dgr.addColorStop(0, '#1e464d'); dgr.addColorStop(0.5, '#163b41'); dgr.addColorStop(1, '#0f2b30');
     qquad(0, 0, 1, 1, dgr);
-    // recessed panels
-    for (const [v0, v1] of [[0.06, 0.38], [0.47, 0.58], [0.64, 0.95]]) {
-      qquad(0.13, v0, 0.87, v1, 'rgba(0,0,0,.10)', 'rgba(0,0,0,.38)', 3);
-      qquad(0.16, v0 + 0.02, 0.84, v1 - 0.02, null, 'rgba(170,235,225,.14)', 2);
+    // recessed panels, foreshortened toward the floor
+    for (const [v0, v1] of [[0.055, 0.36], [0.45, 0.58], [0.645, 0.955]]) {
+      qquad(0.14, v0, 0.86, v1, 'rgba(0,0,0,.11)', 'rgba(0,0,0,.40)', 3);
+      qquad(0.17, v0 + 0.018, 0.83, v1 - 0.018, null, 'rgba(170,235,225,.14)', 2);
     }
-    // warm sconce reflection on the upper part of the door
-    qquad(0, 0, 1, 0.5, 'rgba(255,214,150,.08)');
+    qquad(0, 0, 0.65, 0.5, 'rgba(255,214,150,.07)');
     // hardware
-    const hp = qp(0.86, 0.53);
-    const lp = qp(0.86, 0.515);
-    const db = qp(0.86, 0.44);
+    const hp = qp(0.86, 0.56), lp = qp(0.86, 0.545), db = qp(0.86, 0.47);
     fillRR(ctx, lp[0] - W * 0.013, lp[1] - H * 0.006, W * 0.026, H * 0.011, 3, '#d9b768');
     ctx.fillStyle = '#e8c372'; ctx.beginPath(); ctx.arc(hp[0], hp[1], W * 0.011, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#b8934a'; ctx.beginPath(); ctx.arc(hp[0], hp[1], W * 0.005, 0, Math.PI * 2); ctx.fill();
     glow(ctx, hp[0], hp[1], W * 0.05, 'rgba(255,205,120,.18)');
-    fillRR(ctx, db[0] - W * 0.011, db[1] - H * 0.009, W * 0.022, H * 0.02, 3, '#c9a75c');
+    fillRR(ctx, db[0] - W * 0.010, db[1] - H * 0.008, W * 0.020, H * 0.018, 3, '#c9a75c');
+    // threshold strip under the door
+    const tb0 = qp(0, 1), tb1 = qp(1, 1);
+    fillRR(ctx, tb0[0] - 4, tb0[1] + 1, (tb1[0] - tb0[0]) + 8, H * 0.016, 3, '#1c3336');
 
-    // house number beside the door
-    ctx.fillStyle = 'rgba(215,245,240,.82)'; ctx.font = `700 ${Math.round(H * 0.036)}px ui-monospace, 'DejaVu Sans Mono', monospace`;
-    ctx.textAlign = 'center'; ctx.fillText('14', W * 0.555, H * 0.20); ctx.textAlign = 'start';
+    // house number + sconce on the wall to the left
+    ctx.fillStyle = 'rgba(215,245,240,.82)'; ctx.font = `700 ${Math.round(H * 0.042)}px ui-monospace, 'DejaVu Sans Mono', monospace`;
+    ctx.textAlign = 'center'; ctx.fillText('14', W * 0.495, H * 0.185); ctx.textAlign = 'start';
+    const sx = W * 0.455, sy = H * 0.285;
+    glow(ctx, sx, sy, H * 0.20 * flick, `rgba(255,200,120,${0.38 * flick})`);
+    fillRR(ctx, sx - W * 0.012, sy - H * 0.035, W * 0.024, H * 0.10, 5, '#09191b');
+    fillRR(ctx, sx - W * 0.009, sy - H * 0.015, W * 0.018, H * 0.065, 4, `rgba(255,226,160,${0.92 * flick})`);
 
-    // wall sconce, left of the door
-    const sx = W * 0.525, sy = H * 0.235;
-    const flick = 0.92 + 0.06 * Math.sin(t * 5.3) + (Math.sin(t * 31) > 0.985 ? -0.25 : 0);
-    glowEllipse(ctx, sx + W * 0.03, sy + H * 0.05, W * 0.20, H * 0.32, `rgba(255,196,110,${0.26 * flick})`);
-    glow(ctx, sx, sy, H * 0.17 * flick, `rgba(255,200,120,${0.36 * flick})`);
-    fillRR(ctx, sx - W * 0.011, sy - H * 0.024, W * 0.022, H * 0.085, 4, '#0a1a1c');
-    fillRR(ctx, sx - W * 0.008, sy - H * 0.006, W * 0.016, H * 0.05, 3, `rgba(255,226,160,${0.92 * flick})`);
-
-    // ---- porch deck filling the foreground ----
-    const deck = [[wallL, base0(wallL)], [W, base0(W)], [W, H], [0, H], [0, H * 0.86]];
+    // porch deck fills the lower part of the frame
     ctx.save();
-    ctx.beginPath(); deck.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.clip();
-    const dg = ctx.createLinearGradient(0, H * 0.5, W * 0.6, H);
-    dg.addColorStop(0, '#0c2226'); dg.addColorStop(0.6, '#102a2e'); dg.addColorStop(1, '#0a1a1d');
+    ctx.beginPath(); ctx.moveTo(0, baseY(0)); ctx.lineTo(W, baseY(W)); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.clip();
+    const dg = ctx.createLinearGradient(W * 0.2, baseY(0), W * 0.7, H);
+    dg.addColorStop(0, '#0c2327'); dg.addColorStop(0.55, '#10292d'); dg.addColorStop(1, '#0a1a1d');
     ctx.fillStyle = dg; ctx.fillRect(0, 0, W, H);
-    // deck boards run parallel to the wall, spaced wider as they near the camera
-    const nB = 11;
+    // deck boards get wider toward the bottom (closer to the camera)
+    const nB = 10;
     for (let k = 1; k <= nB; k++) {
-      const f = Math.pow(k / (nB + 1), 1.55);
-      const yl = base0(0) + f * (H - base0(0)) * 1.06;
-      const yr = base0(W) + f * (H - base0(W)) * 1.06;
+      const f = Math.pow(k / (nB + 1), 1.5);
+      const yl = baseY(0) + f * (H - baseY(0));
+      const yr = baseY(W) + f * (H - baseY(W));
       line(ctx, 0, yl, W, yr, 'rgba(0,0,0,.34)', 2 + f * 2.5);
-      line(ctx, 0, yl + 2.5, W, yr + 2.5, 'rgba(170,235,225,.045)', 1.5);
+      line(ctx, 0, yl + 2.5, W, yr + 2.5, 'rgba(170,235,225,.05)', 1.5);
     }
-    // board end seams
-    for (let k = 0; k < 5; k++) {
-      const x = W * (0.10 + k * 0.22);
-      line(ctx, x, base0(x) + H * 0.02, x - W * 0.05, H, 'rgba(0,0,0,.22)', 3);
+    for (let k = 0; k < 4; k++) {
+      const x = W * (0.12 + k * 0.25);
+      line(ctx, x, baseY(x) + H * 0.01, x + (x - W * 0.5) * 0.08, H, 'rgba(0,0,0,.22)', 3);
     }
-    // warm light pool from the sconce on the deck
-    glowEllipse(ctx, W * 0.64, H * 0.73, W * 0.30, H * 0.20, `rgba(255,196,110,${0.20 * flick})`);
-    glowEllipse(ctx, W * 0.16, H * 0.86, W * 0.22, H * 0.12, 'rgba(160,225,220,.06)');
-    // step edge at the bottom-left of the deck
-    poly(ctx, [[0, H * 0.925], [W * 0.36, H * 0.975], [W * 0.35, H], [0, H]], '#0d2428');
-    line(ctx, 0, H * 0.925, W * 0.36, H * 0.975, 'rgba(190,240,230,.14)', 3);
-    line(ctx, 0, H * 0.943, W * 0.36, H * 0.993, 'rgba(0,0,0,.45)', 5);
-
-    // doormat in front of the door (perspective quad)
-    const matPts = [[W * 0.585, H * 0.655], [W * 0.89, H * 0.69], [W * 0.905, H * 0.755], [W * 0.565, H * 0.715]];
-    poly(ctx, matPts, '#152523');
-    ctx.strokeStyle = 'rgba(190,235,220,.18)'; ctx.lineWidth = 2.5;
-    const inner = [[W * 0.60, H * 0.668], [W * 0.878, H * 0.70], [W * 0.89, H * 0.744], [W * 0.583, H * 0.706]];
-    ctx.beginPath(); inner.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.stroke();
-    for (let i = 1; i < 7; i++) {
-      const u = i / 7;
-      line(ctx, matPts[0][0] + (matPts[1][0] - matPts[0][0]) * u, matPts[0][1] + (matPts[1][1] - matPts[0][1]) * u, matPts[3][0] + (matPts[2][0] - matPts[3][0]) * u, matPts[3][1] + (matPts[2][1] - matPts[3][1]) * u, 'rgba(0,0,0,.28)', 2.5);
-    }
-
-    // package on the mat, top face visible from above
-    const bx = W * 0.64, by = H * 0.668, bw = W * 0.070, bd = H * 0.045, bh = H * 0.048;
-    glowEllipse(ctx, bx + bw * 0.5, by + bd + bh + 4, bw * 0.75, bd * 0.45, 'rgba(0,0,0,.45)');
-    poly(ctx, [[bx - bw * 0.18, by - bd * 0.55], [bx + bw * 0.72, by - bd * 0.30], [bx + bw, by + bd * 0.35], [bx + bw * 0.10, by + bd * 0.62]], '#3a3022');
-    poly(ctx, [[bx, by + bd * 0.30], [bx + bw, by + bd * 0.30], [bx + bw, by + bd * 0.30 + bh], [bx, by + bd * 0.30 + bh]], '#2b2319');
-    poly(ctx, [[bx - bw * 0.18, by - bd * 0.55], [bx + bw * 0.10, by + bd * 0.62], [bx + bw * 0.10, by + bd * 0.62 + bh], [bx - bw * 0.18, by - bd * 0.55 + bh]], '#211b13');
-    poly(ctx, [[bx + bw * 0.32, by - bd * 0.42], [bx + bw * 0.46, by - bd * 0.38], [bx + bw * 0.68, by + bd * 0.45], [bx + bw * 0.54, by + bd * 0.48]], 'rgba(200,170,120,.45)');
-    ctx.fillStyle = 'rgba(200,170,120,.55)'; ctx.fillRect(bx + bw * 0.54, by + bd * 0.36, bw * 0.14, bh);
-    fillRR(ctx, bx + bw * 0.16, by + bd * 0.44, bw * 0.22, bh * 0.42, 2, 'rgba(225,235,225,.72)');
-    line(ctx, bx + bw * 0.19, by + bd * 0.44 + bh * 0.16, bx + bw * 0.35, by + bd * 0.44 + bh * 0.13, 'rgba(30,40,40,.7)', 2);
-    line(ctx, bx + bw * 0.20, by + bd * 0.44 + bh * 0.27, bx + bw * 0.32, by + bd * 0.44 + bh * 0.24, 'rgba(30,40,40,.6)', 2);
+    // warm sconce pool on the deck around the mat
+    glowEllipse(ctx, W * 0.66, H * 0.62, W * 0.30, H * 0.20, `rgba(255,196,110,${0.20 * flick})`);
+    // soft shadow along the wall
+    const shg = ctx.createLinearGradient(0, baseY(0), 0, baseY(0) + H * 0.10);
+    shg.addColorStop(0, 'rgba(0,0,0,.45)'); shg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = shg; ctx.fillRect(0, baseY(0) - 4, W, H * 0.12);
     ctx.restore();
 
-    // railing along the left edge of the porch, between porch and yard
-    const railTop = [[W * 0.345, H * 0.505], [W * 0.005, H * 0.745]];
-    const deckEdge = [[W * 0.34, base0(W * 0.34)], [0, H * 0.86]];
-    for (let i = 0; i < 6; i++) {
-      const u = i / 5;
-      const tx = railTop[0][0] + (railTop[1][0] - railTop[0][0]) * u, ty = railTop[0][1] + (railTop[1][1] - railTop[0][1]) * u;
-      const bx2 = deckEdge[0][0] + (deckEdge[1][0] - deckEdge[0][0]) * u, by2 = deckEdge[0][1] + (deckEdge[1][1] - deckEdge[0][1]) * u;
-      line(ctx, tx, ty, bx2, by2, '#173a3e', W * 0.013);
-      line(ctx, tx - 2, ty, bx2 - 2, by2, 'rgba(190,245,235,.22)', 2.5);
+    // doormat right in front of the door (seen from above)
+    const matPts = [[W * 0.585, H * 0.545], [W * 0.80, H * 0.56], [W * 0.845, H * 0.655], [W * 0.555, H * 0.64]];
+    poly(ctx, matPts, '#152724');
+    ctx.strokeStyle = 'rgba(190,235,220,.18)'; ctx.lineWidth = 2.5;
+    const inner = [[W * 0.602, H * 0.556], [W * 0.785, H * 0.569], [W * 0.826, H * 0.645], [W * 0.575, H * 0.632]];
+    ctx.beginPath(); inner.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.stroke();
+    for (let i = 1; i < 8; i++) {
+      const u = i / 8;
+      line(ctx, matPts[0][0] + (matPts[1][0] - matPts[0][0]) * u, matPts[0][1] + (matPts[1][1] - matPts[0][1]) * u, matPts[3][0] + (matPts[2][0] - matPts[3][0]) * u, matPts[3][1] + (matPts[2][1] - matPts[3][1]) * u, 'rgba(0,0,0,.26)', 2.5);
     }
-    const railBot = [[W * 0.342, H * 0.60], [W * 0.004, H * 0.815]];
-    line(ctx, railBot[0][0], railBot[0][1], railBot[1][0], railBot[1][1], '#0e262a', W * 0.008);
-    line(ctx, railTop[0][0], railTop[0][1], railTop[1][0], railTop[1][1], '#123035', W * 0.016);
-    line(ctx, railTop[0][0], railTop[0][1] - 2, railTop[1][0], railTop[1][1] - 2, 'rgba(190,240,230,.16)', 3);
 
-    // potted plant on the porch near the camera, bottom-left
-    const ppx = W * 0.125, ppy = H * 0.845;
-    glowEllipse(ctx, ppx + W * 0.02, ppy + H * 0.045, W * 0.085, H * 0.03, 'rgba(0,0,0,.5)');
-    const sway = Math.sin(t * 1.3) * 5;
-    for (let i = 0; i < 10; i++) {
-      const ang = -3.02 + i * 0.31 + sway * 0.012;
-      const len = H * (0.11 + (i % 3) * 0.028) * (1 - Math.abs(i - 4.5) * 0.06);
-      ctx.save(); ctx.translate(ppx, ppy - H * 0.004); ctx.rotate(ang);
-      ctx.fillStyle = i % 2 ? '#14382f' : '#0f2d25';
-      ctx.beginPath(); ctx.ellipse(len * 0.56, 0, len * 0.56, len * 0.16, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = 'rgba(170,235,205,.14)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(len, 0); ctx.stroke();
+    // delivery box on the mat — mostly the top face
+    const bx = W * 0.645, by = H * 0.555, bw = W * 0.075, bd = H * 0.068, bh = H * 0.022;
+    glowEllipse(ctx, bx + bw * 0.55, by + bd + bh * 0.9, bw * 0.85, bd * 0.35, 'rgba(0,0,0,.5)');
+    poly(ctx, [[bx, by], [bx + bw, by - bd * 0.12], [bx + bw, by + bd * 0.90], [bx, by + bd]], '#5a4a33');
+    poly(ctx, [[bx, by + bd * 0.98], [bx + bw, by + bd * 0.88], [bx + bw, by + bd * 0.88 + bh], [bx, by + bd * 0.98 + bh]], '#2a2117');
+    ctx.strokeStyle = 'rgba(222,190,130,.65)'; ctx.lineWidth = W * 0.006;
+    ctx.beginPath(); ctx.moveTo(bx + bw * 0.46, by - bd * 0.06); ctx.lineTo(bx + bw * 0.46, by + bd * 0.94); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(bx, by + bd * 0.48); ctx.lineTo(bx + bw, by + bd * 0.37); ctx.stroke();
+    fillRR(ctx, bx + bw * 0.10, by + bd * 0.12, bw * 0.28, bd * 0.30, 3, 'rgba(232,238,228,.78)');
+    line(ctx, bx + bw * 0.14, by + bd * 0.21, bx + bw * 0.33, by + bd * 0.185, 'rgba(30,40,40,.7)', 2);
+    line(ctx, bx + bw * 0.14, by + bd * 0.30, bx + bw * 0.30, by + bd * 0.28, 'rgba(30,40,40,.55)', 2);
+
+    // potted plant, seen from above (bottom-left foreground)
+    const ppx = W * 0.13, ppy = H * 0.79;
+    glowEllipse(ctx, ppx + W * 0.015, ppy + H * 0.025, W * 0.09, H * 0.07, 'rgba(0,0,0,.5)');
+    const sway = Math.sin(t * 1.3) * 4;
+    for (let i = 0; i < 11; i++) {
+      const ang = (i / 11) * Math.PI * 2 + 0.2 + sway * 0.008;
+      const len = (W * 0.075) * (0.8 + 0.3 * ((i * 7) % 3) / 2);
+      ctx.save(); ctx.translate(ppx, ppy); ctx.rotate(ang);
+      ctx.fillStyle = i % 2 ? '#173d34' : '#103029';
+      ctx.beginPath(); ctx.ellipse(len, 0, len * 0.9, len * 0.21, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(170,235,205,.14)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(len * 0.2, 0); ctx.lineTo(len * 1.75, 0); ctx.stroke();
       ctx.restore();
     }
-    ctx.fillStyle = '#1c3a3b'; ctx.beginPath(); ctx.ellipse(ppx, ppy, W * 0.076, H * 0.030, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#254a4b'; ctx.beginPath(); ctx.ellipse(ppx, ppy - H * 0.006, W * 0.064, H * 0.022, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#0d1c18'; ctx.beginPath(); ctx.ellipse(ppx, ppy - H * 0.006, W * 0.052, H * 0.015, 0, 0, Math.PI * 2); ctx.fill();
+    const prx = W * 0.062, pry = H * 0.060;
+    ctx.fillStyle = '#214346'; ctx.beginPath(); ctx.ellipse(ppx, ppy, prx * 1.12, pry * 1.12, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#2d585a'; ctx.beginPath(); ctx.ellipse(ppx, ppy, prx, pry, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#0a1815'; ctx.beginPath(); ctx.ellipse(ppx, ppy, prx * 0.82, pry * 0.82, 0, 0, Math.PI * 2); ctx.fill();
 
-    // cat crossing the porch, large because it is close to the mounted camera
+    // cat crossing the porch, seen from above
     const period = 16, ph = (t % period) / period;
     if (ph > 0.10 && ph < 0.64) {
       const u = (ph - 0.10) / 0.54;
       const cx = W * (-0.06 + u * 1.12);
-      const cy = H * (0.80 + 0.075 * (cx / W));
-      glowEllipse(ctx, cx + W * 0.01, cy + H * 0.008, W * 0.055, H * 0.014, 'rgba(0,0,0,.5)');
-      drawCat(ctx, cx, cy, H / 540 * 1.5, '#020a0c', t, 1, 'rgba(120,255,220,.85)');
+      const cy = H * (0.745 + 0.035 * Math.sin(u * Math.PI));
+      glowEllipse(ctx, cx + W * 0.012, cy + H * 0.022, W * 0.052, H * 0.022, 'rgba(0,0,0,.48)');
+      drawCatTop(ctx, cx, cy, H / 540 * 1.75, '#020a0c', t, 1, 'rgba(120,255,220,.9)');
     }
 
     grain(ctx, W, H);
@@ -1152,101 +1140,127 @@
     vignette(ctx, W, H);
   }
 
-  // Garage: camera mounted high above the garage door, tilted down at the concrete apron
+  // Garage: mounted high above the garage door, looking steeply down the apron
   function sceneGarage(ctx, W, H, t) {
-    let g = ctx.createLinearGradient(0, H * 0.10, 0, H);
-    g.addColorStop(0, '#0f2529'); g.addColorStop(0.45, '#0c2024'); g.addColorStop(1, '#081619');
+    const topH = H * 0.125;
+    // concrete apron fills the frame
+    let g = ctx.createLinearGradient(0, topH, 0, H);
+    g.addColorStop(0, '#10272b'); g.addColorStop(0.5, '#0d2024'); g.addColorStop(1, '#081619');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-
-    // subtle concrete bands
-    for (let i = 0; i < 5; i++) {
-      ctx.fillStyle = i % 2 ? 'rgba(150,220,215,.018)' : 'rgba(0,0,0,.04)';
-      ctx.fillRect(0, H * (0.14 + i * 0.17), W, H * 0.085);
+    for (let i = 0; i < 6; i++) {
+      ctx.fillStyle = i % 2 ? 'rgba(150,220,215,.016)' : 'rgba(0,0,0,.035)';
+      const y0 = topH + (H - topH) * (i / 6);
+      ctx.fillRect(0, y0, W, (H - topH) / 12);
     }
-
-    // grass strips either side of the driveway
-    let sg = ctx.createLinearGradient(0, H * 0.10, 0, H);
+    // grass strips narrowing into the distance at the bottom
+    let sg = ctx.createLinearGradient(0, topH, 0, H);
     sg.addColorStop(0, '#081a14'); sg.addColorStop(1, '#05110d');
-    poly(ctx, [[0, H * 0.10], [W * 0.045, H * 0.10], [W * 0.005, H], [0, H]], sg);
-    poly(ctx, [[W, H * 0.10], [W * 0.955, H * 0.10], [W * 0.995, H], [W, H]], sg);
+    poly(ctx, [[0, topH], [W * 0.035, topH], [W * 0.012, H], [0, H]], sg);
+    poly(ctx, [[W, topH], [W * 0.965, topH], [W * 0.988, H], [W, H]], sg);
 
-    // expansion joints: lengthwise lines converge toward the bottom of the frame
-    const vpx = W * 0.50, vpy = H * 2.0;
-    for (const xTop of [0.06, 0.29, 0.50, 0.71, 0.94]) {
-      const xb = vpx + (W * xTop - vpx) * ((H - H * 0.10) / (vpy - H * 0.10));
-      line(ctx, W * xTop, H * 0.10, xb, H, 'rgba(0,0,0,.34)', 3.5);
-      line(ctx, W * xTop + 2, H * 0.10, xb + 2, H, 'rgba(180,235,225,.04)', 1.5);
+    // lengthwise expansion joints converge toward the far end (bottom of frame)
+    const vpx = W * 0.50;
+    for (const xTop of [0.05, 0.275, 0.50, 0.725, 0.95]) {
+      const xb = vpx + (W * xTop - vpx) * 0.72;
+      line(ctx, W * xTop, topH, xb, H, 'rgba(0,0,0,.34)', 3.5);
+      line(ctx, W * xTop + 2, topH, xb + 2, H, 'rgba(180,235,225,.04)', 1.5);
     }
-    // cross joints, closer together near the door
-    for (const [yy, th] of [[0.30, 2], [0.52, 3], [0.79, 4]]) {
-      line(ctx, 0, H * yy, W, H * yy, 'rgba(0,0,0,.32)', th);
-      line(ctx, 0, H * yy + 3, W, H * yy + 3, 'rgba(180,235,225,.045)', 1.5);
+    // cross joints get closer together toward the bottom
+    for (const [yy, th] of [[0.25, 2], [0.40, 2.5], [0.53, 3], [0.64, 3], [0.73, 3.5], [0.80, 4]]) {
+      line(ctx, 0, H * yy, W, H * yy, 'rgba(0,0,0,.30)', th);
+      line(ctx, 0, H * yy + 3, W, H * yy + 3, 'rgba(180,235,225,.04)', 1.5);
     }
-    // stains and a shallow puddle catching the wall lamp
-    glowEllipse(ctx, W * 0.36, H * 0.47, W * 0.11, H * 0.055, 'rgba(0,0,0,.28)');
-    glowEllipse(ctx, W * 0.66, H * 0.60, W * 0.085, H * 0.045, 'rgba(0,0,0,.22)');
-    ctx.fillStyle = 'rgba(160,220,220,.05)'; ctx.beginPath(); ctx.ellipse(W * 0.61, H * 0.37, W * 0.075, H * 0.028, 0.15, 0, Math.PI * 2); ctx.fill();
-    glowEllipse(ctx, W * 0.61, H * 0.37, W * 0.075, H * 0.028, 'rgba(255,205,130,.10)');
+    // stains + puddle reflecting the wall lamp
+    glowEllipse(ctx, W * 0.66, H * 0.30, W * 0.09, H * 0.045, 'rgba(0,0,0,.24)');
+    glowEllipse(ctx, W * 0.75, H * 0.82, W * 0.10, H * 0.05, 'rgba(0,0,0,.22)');
+    ctx.fillStyle = 'rgba(160,220,220,.05)'; ctx.beginPath(); ctx.ellipse(W * 0.66, H * 0.63, W * 0.08, H * 0.035, 0.12, 0, Math.PI * 2); ctx.fill();
+    glowEllipse(ctx, W * 0.66, H * 0.63, W * 0.08, H * 0.035, 'rgba(255,205,130,.12)');
 
-    // ---- top of frame: base of the garage door + wall, seen from above ----
-    const wallH = H * 0.13;
-    for (const [x0, x1] of [[0, W * 0.10], [W * 0.90, W]]) {
-      ctx.fillStyle = '#081a1d'; ctx.fillRect(x0, 0, x1 - x0, wallH);
-      for (let y = 10; y < wallH; y += 16) line(ctx, x0, y, x1, y, 'rgba(0,0,0,.3)', 2);
-      ctx.fillStyle = 'rgba(170,230,220,.06)'; ctx.fillRect(x0, 0, x1 - x0, 2);
+    // ---- top strip: wall and the foot of the garage door, right under the camera ----
+    for (const [x0, x1] of [[0, W * 0.09], [W * 0.91, W]]) {
+      ctx.fillStyle = '#081a1d'; ctx.fillRect(x0, 0, x1 - x0, topH);
+      for (let y = 12; y < topH; y += 16) line(ctx, x0, y, x1, y, 'rgba(0,0,0,.3)', 2);
     }
-    const dg = ctx.createLinearGradient(0, 0, 0, wallH);
-    dg.addColorStop(0, '#163a3f'); dg.addColorStop(1, '#0d262a');
-    ctx.fillStyle = dg; ctx.fillRect(W * 0.10, 0, W * 0.80, wallH);
-    line(ctx, W * 0.10, wallH * 0.42, W * 0.90, wallH * 0.42, 'rgba(0,0,0,.45)', 3);
-    line(ctx, W * 0.10, wallH * 0.44, W * 0.90, wallH * 0.44, 'rgba(180,235,225,.06)', 2);
-    ctx.fillStyle = '#061114'; ctx.fillRect(W * 0.10, wallH - 6, W * 0.80, 8);
-    ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(0, wallH, W, H * 0.02);
-    line(ctx, 0, wallH, W, wallH, 'rgba(160,225,220,.16)', 2);
-    line(ctx, W * 0.10, 0, W * 0.10, wallH, 'rgba(0,0,0,.4)', 3);
-    line(ctx, W * 0.90, 0, W * 0.90, wallH, 'rgba(0,0,0,.4)', 3);
-
-    // exterior wall lamps: bright one on the right, dimmer one on the left
+    const dg = ctx.createLinearGradient(0, 0, 0, topH);
+    dg.addColorStop(0, '#184047'); dg.addColorStop(1, '#0d282c');
+    ctx.fillStyle = dg; ctx.fillRect(W * 0.09, 0, W * 0.82, topH);
+    line(ctx, W * 0.09, topH * 0.36, W * 0.91, topH * 0.36, 'rgba(0,0,0,.45)', 3);
+    line(ctx, W * 0.09, topH * 0.40, W * 0.91, topH * 0.40, 'rgba(180,235,225,.07)', 2);
+    line(ctx, W * 0.09, topH * 0.72, W * 0.91, topH * 0.72, 'rgba(0,0,0,.45)', 3);
+    ctx.fillStyle = '#051013'; ctx.fillRect(W * 0.09, topH - 8, W * 0.82, 10); // rubber seal
+    ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, topH, W, H * 0.022);
+    line(ctx, 0, topH, W, topH, 'rgba(170,230,225,.18)', 2.5);
+    line(ctx, W * 0.09, 0, W * 0.09, topH, 'rgba(0,0,0,.45)', 3);
+    line(ctx, W * 0.91, 0, W * 0.91, topH, 'rgba(0,0,0,.45)', 3);
+    // exterior lamp on the right wall, spilling down the apron
     const lf = 0.92 + 0.06 * Math.sin(t * 4.2);
-    const lx = W * 0.935, ly = H * 0.085;
-    glow(ctx, lx, ly, W * 0.10 * lf, `rgba(255,205,125,${0.36 * lf})`);
-    ctx.fillStyle = `rgba(255,232,170,${0.95 * lf})`; ctx.beginPath(); ctx.ellipse(lx, ly, W * 0.010, H * 0.016, 0, 0, Math.PI * 2); ctx.fill();
-    glowEllipse(ctx, W * 0.76, H * 0.24, W * 0.30, H * 0.20, `rgba(255,200,120,${0.15 * lf})`);
-    glow(ctx, W * 0.065, H * 0.085, W * 0.07, 'rgba(255,205,125,.22)');
-    ctx.fillStyle = 'rgba(255,228,165,.8)'; ctx.beginPath(); ctx.ellipse(W * 0.065, H * 0.085, W * 0.008, H * 0.013, 0, 0, Math.PI * 2); ctx.fill();
-    glowEllipse(ctx, W * 0.18, H * 0.22, W * 0.22, H * 0.16, 'rgba(255,200,120,.10)');
+    const lx = W * 0.935, ly = H * 0.072;
+    glow(ctx, lx, ly, W * 0.085 * lf, `rgba(255,205,125,${0.4 * lf})`);
+    ctx.fillStyle = `rgba(255,232,170,${0.96 * lf})`; ctx.beginPath(); ctx.ellipse(lx, ly, W * 0.011, H * 0.016, 0, 0, Math.PI * 2); ctx.fill();
+    glowEllipse(ctx, W * 0.80, H * 0.25, W * 0.30, H * 0.22, `rgba(255,200,120,${0.17 * lf})`);
+    glow(ctx, W * 0.065, H * 0.072, W * 0.07, 'rgba(255,205,125,.22)');
+    ctx.fillStyle = 'rgba(255,228,165,.8)'; ctx.beginPath(); ctx.ellipse(W * 0.065, H * 0.072, W * 0.008, H * 0.013, 0, 0, Math.PI * 2); ctx.fill();
+    glowEllipse(ctx, W * 0.18, H * 0.25, W * 0.22, H * 0.16, 'rgba(255,200,120,.10)');
 
-    // recycling bins tucked against the left wall near the door
-    for (const [bx, br, by] of [[0.045, 0.040, 0.245], [0.105, 0.050, 0.285]]) {
-      glowEllipse(ctx, W * bx + W * 0.012, H * by + H * 0.075, W * br * 1.25, H * 0.02, 'rgba(0,0,0,.5)');
-      ctx.fillStyle = '#0e2629'; ctx.beginPath(); ctx.ellipse(W * bx + W * 0.012, H * by + H * 0.035, W * br * 0.78, H * 0.065, -0.08, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#164046'; ctx.beginPath(); ctx.ellipse(W * bx + W * 0.012, H * by + H * 0.022, W * br * 0.9, H * 0.028, -0.08, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = 'rgba(180,240,230,.18)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(W * bx + W * 0.012, H * by + H * 0.022, W * br * 0.9, H * 0.028, -0.08, 0, Math.PI * 2); ctx.stroke();
-      ctx.strokeStyle = '#0a1c1e'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(W * bx + W * 0.012, H * by + H * 0.004, W * br * 0.22, Math.PI, Math.PI * 2); ctx.stroke();
+    // recycling bins by the left wall, seen from above
+    for (const [bx, by, r] of [[0.062, 0.235, 0.054], [0.14, 0.29, 0.060]]) {
+      const cx = W * bx, cy = H * by, rx = W * r, ry = rx * 0.82;
+      glowEllipse(ctx, cx + W * 0.012, cy + H * 0.028, rx * 1.15, ry, 'rgba(0,0,0,.55)');
+      ctx.fillStyle = '#0c2226'; ctx.beginPath(); ctx.ellipse(cx + W * 0.006, cy + H * 0.012, rx * 1.02, ry * 1.02, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#174348'; ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(190,240,235,.20)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = 'rgba(180,235,225,.10)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(cx, cy, rx * 0.78, ry * 0.78, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#0a1c1e'; ctx.beginPath(); ctx.ellipse(cx, cy - ry * 0.56, rx * 0.22, ry * 0.16, 0, 0, Math.PI * 2); ctx.fill();
     }
+
+    // parked car on the apron, seen from above
+    const car = { x: W * 0.36, y: H * 0.50, w: W * 0.215, h: H * 0.47 };
+    glowEllipse(ctx, car.x + W * 0.02, car.y + H * 0.03, car.w * 0.72, car.h * 0.60, 'rgba(0,0,0,.55)');
+    for (const wy of [car.y - car.h * 0.30, car.y + car.h * 0.30]) {
+      fillRR(ctx, car.x - car.w * 0.58, wy - car.h * 0.075, car.w * 0.14, car.h * 0.15, 5, '#030b0d');
+      fillRR(ctx, car.x + car.w * 0.44, wy - car.h * 0.075, car.w * 0.14, car.h * 0.15, 5, '#030b0d');
+    }
+    const bg = ctx.createLinearGradient(car.x - car.w * 0.5, 0, car.x + car.w * 0.5, 0);
+    bg.addColorStop(0, '#102b31'); bg.addColorStop(0.55, '#1a3f46'); bg.addColorStop(0.85, '#14343a'); bg.addColorStop(1, '#0c2024');
+    fillRR(ctx, car.x - car.w * 0.5, car.y - car.h * 0.5, car.w, car.h, 28, bg);
+    ctx.strokeStyle = 'rgba(190,240,235,.22)'; ctx.lineWidth = 2.5;
+    rr(ctx, car.x - car.w * 0.5, car.y - car.h * 0.5, car.w, car.h, 28); ctx.stroke();
+    fillRR(ctx, car.x - car.w * 0.28, car.y - car.h * 0.21, car.w * 0.56, car.h * 0.42, 15, '#0f292e');
+    // windshields
+    poly(ctx, [[car.x - car.w * 0.34, car.y - car.h * 0.25], [car.x + car.w * 0.34, car.y - car.h * 0.25], [car.x + car.w * 0.27, car.y - car.h * 0.38], [car.x - car.w * 0.27, car.y - car.h * 0.38]], '#08191e');
+    poly(ctx, [[car.x - car.w * 0.32, car.y + car.h * 0.25], [car.x + car.w * 0.32, car.y + car.h * 0.25], [car.x + car.w * 0.26, car.y + car.h * 0.37], [car.x - car.w * 0.26, car.y + car.h * 0.37]], '#08191e');
+    line(ctx, car.x - car.w * 0.22, car.y - car.h * 0.34, car.x + car.w * 0.02, car.y - car.h * 0.29, 'rgba(160,220,225,.18)', 4);
+    line(ctx, car.x - car.w * 0.2, car.y + car.h * 0.29, car.x + car.w * 0.03, car.y + car.h * 0.34, 'rgba(160,220,225,.12)', 4);
+    // mirrors, lights, and sheen from the lamp
+    fillRR(ctx, car.x - car.w * 0.60, car.y - car.h * 0.16, car.w * 0.10, car.h * 0.05, 4, '#0d2428');
+    fillRR(ctx, car.x + car.w * 0.50, car.y - car.h * 0.16, car.w * 0.10, car.h * 0.05, 4, '#0d2428');
+    fillRR(ctx, car.x - car.w * 0.36, car.y - car.h * 0.47, car.w * 0.16, car.h * 0.022, 4, 'rgba(220,235,225,.32)');
+    fillRR(ctx, car.x + car.w * 0.20, car.y - car.h * 0.47, car.w * 0.16, car.h * 0.022, 4, 'rgba(220,235,225,.32)');
+    fillRR(ctx, car.x - car.w * 0.36, car.y + car.h * 0.448, car.w * 0.16, car.h * 0.018, 4, 'rgba(200,80,70,.45)');
+    fillRR(ctx, car.x + car.w * 0.20, car.y + car.h * 0.448, car.w * 0.16, car.h * 0.018, 4, 'rgba(200,80,70,.45)');
+    poly(ctx, [[car.x + car.w * 0.16, car.y - car.h * 0.48], [car.x + car.w * 0.42, car.y - car.h * 0.44], [car.x + car.w * 0.42, car.y + car.h * 0.28], [car.x + car.w * 0.30, car.y + car.h * 0.44]], `rgba(255,215,150,${0.07 * lf})`);
 
     // leaves blown onto the apron
-    for (const [lx2, ly2, r, a] of [[0.22, 0.66, 0.5, 0.42], [0.73, 0.84, -0.7, 0.36], [0.58, 0.93, 0.2, 0.3], [0.31, 0.88, 1.1, 0.32], [0.84, 0.55, -0.3, 0.34], [0.48, 0.71, 0.8, 0.28]]) {
+    for (const [lx2, ly2, r, a] of [[0.72, 0.84, 0.5, 0.42], [0.86, 0.55, -0.7, 0.36], [0.60, 0.93, 0.2, 0.3], [0.78, 0.72, 1.1, 0.32], [0.93, 0.88, -0.3, 0.34]]) {
       ctx.save(); ctx.translate(W * lx2, H * ly2); ctx.rotate(r + Math.sin(t * 0.8 + lx2 * 10) * 0.15);
-      ctx.fillStyle = `rgba(${150 + (a * 60) | 0},120,70,${a})`;
-      ctx.beginPath(); ctx.ellipse(0, 0, W * 0.012, W * 0.005, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = `rgba(${150 + (a * 60) | 0},120,70,${a})`; ctx.beginPath(); ctx.ellipse(0, 0, W * 0.012, W * 0.005, 0, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
 
-    // cat crossing the apron
+    // cat crossing the near apron, seen from above
     const period = 17, ph = (t % period) / period;
     if (ph > 0.12 && ph < 0.66) {
       const u = (ph - 0.12) / 0.54;
       const cx = W * (0.98 - u * 0.96);
-      const cy = H * (0.60 + 0.08 * Math.sin(u * Math.PI));
-      glowEllipse(ctx, cx + W * 0.008, cy + H * 0.010, W * 0.052, H * 0.014, 'rgba(0,0,0,.5)');
-      drawCat(ctx, cx, cy, H / 540 * 1.3, '#020a0c', t, -1, 'rgba(160,255,210,.85)');
+      const cy = H * (0.86 + 0.02 * Math.sin(u * Math.PI));
+      glowEllipse(ctx, cx + W * 0.012, cy + H * 0.02, W * 0.05, H * 0.022, 'rgba(0,0,0,.48)');
+      drawCatTop(ctx, cx, cy, H / 540 * 1.55, '#020a0c', t, -1, 'rgba(160,255,210,.9)');
     }
 
     // drifting dust in the lamp light
     for (let i = 0; i < 10; i++) {
       const dx = W * (0.55 + 0.42 * ((i * 0.37 + Math.sin(t * 0.18 + i) * 0.05 + 1) % 1));
-      const dy = H * (0.12 + 0.52 * ((i * 0.53 + Math.sin(t * 0.14 + i * 2) * 0.05 + 1) % 1));
+      const dy = H * (0.14 + 0.55 * ((i * 0.53 + Math.sin(t * 0.14 + i * 2) * 0.05 + 1) % 1));
       ctx.fillStyle = `rgba(215,250,240,${0.08 + 0.12 * Math.abs(Math.sin(t * 0.7 + i * 1.3)) * lf})`;
       ctx.beginPath(); ctx.arc(dx, dy, 1.3 + (i % 3) * 0.5, 0, Math.PI * 2); ctx.fill();
     }
