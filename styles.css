@@ -166,3 +166,22 @@ table.report-table{width:100%;border-collapse:collapse;font-size:14px;min-width:
 .voice-details .muted{font-size:13.5px}
 @media(max-width:900px){.flow{grid-template-columns:1fr 1fr}.voice-details{grid-template-columns:1fr}}
 @media(max-width:560px){.flow{grid-template-columns:1fr}}
+
+/* Progress / results page */
+.report.progress-page h1{font-size:clamp(32px,4.6vw,46px)}
+.progress-list{margin:28px 0 8px}
+.progress-entry{position:relative;margin-left:6px;padding:0 0 28px 24px;border-left:2px solid rgba(62,233,208,.22)}
+.progress-entry:last-child{padding-bottom:10px}
+.progress-entry:before{content:"";position:absolute;left:-7px;top:5px;width:12px;height:12px;border-radius:50%;background:var(--teal);box-shadow:0 0 12px rgba(62,233,208,.6)}
+.progress-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+.progress-date{color:var(--teal);font:700 11.5px ui-monospace,"DejaVu Sans Mono",monospace;letter-spacing:1.2px;text-transform:uppercase}
+.progress-tag{color:var(--dim);font-size:11px;letter-spacing:.4px;border:1px solid var(--line);border-radius:999px;padding:2px 9px;background:rgba(62,233,208,.05)}
+.report .progress-entry h2{font-size:21px;color:var(--ink);margin:3px 0 9px;letter-spacing:-.1px;line-height:1.25}
+.progress-entry p{font-size:15.5px;line-height:1.68;margin:0 0 12px}
+.progress-result{background:rgba(10,32,39,.55);border:1px solid var(--line);border-left:3px solid var(--amber);border-radius:10px;padding:11px 15px;color:var(--dim);font-size:14.5px;line-height:1.58}
+.progress-result strong{color:var(--amber);letter-spacing:.3px}
+.report .progress-subhead{font-size:22px;color:var(--ink);margin:38px 0 14px;letter-spacing:-.2px}
+.progress-next{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:10px}
+.progress-next li{background:linear-gradient(180deg,rgba(10,32,39,.85),rgba(5,17,22,.9));border:1px solid var(--line);border-radius:12px;padding:14px 16px;color:var(--dim);font-size:15px;line-height:1.58;margin:0}
+.progress-next li strong{color:var(--ink)}
+@media(max-width:700px){.progress-entry{padding-left:18px;padding-bottom:24px}.progress-entry p{font-size:15px}.progress-result{font-size:14px}}

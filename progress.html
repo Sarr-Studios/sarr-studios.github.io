@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Progress &amp; Results — Sarr Studios</title>
+  <meta name="description" content="Major S.A.R.R milestones: what changed and what came of it — voice app, security dashboards, Frigate alert field report, live demo and more.">
+  <meta name="theme-color" content="#030a0d">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css?v=20261229c">
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="index.html" style="text-decoration:none">
+      <img src="assets/favicon.svg" alt="Sarr Studios shield">
+      <span>SARR STUDIOS</span>
+    </a>
+    <nav>
+      <a href="index.html#voice"><span class="pre">S.A.R.R </span>Voice</a>
+      <a href="index.html#console"><span class="pre">S.A.R.R </span>Console</a>
+      <a href="index.html#home"><span class="pre">S.A.R.R </span>Dashboards</a>
+      <a href="book.html">Book</a>
+      <a href="index.html#contact">Contact</a>
+    </nav>
+  </div>
+</header>
+
+<main class="report progress-page">
+  <div class="wrap">
+    <div class="eyebrow">Progress</div>
+    <h1>Progress &amp; results</h1>
+    <p class="lede">The milestone changes — what we built and what came of it. No internal notes, no small fixes; just the work that moved S.A.R.R forward.</p>
+
+    <div class="progress-list">
+      <article class="progress-entry">
+        <div class="progress-meta"><span class="progress-date">December 29, 2026</span><span class="progress-tag">Website &amp; Demo</span></div>
+        <h2>Live interactive demo and refreshed product site</h2>
+        <p>Rebuilt sarrstudios.com around the tools and published a browser-based S.A.R.R dashboard demo. It runs the real HUD card with simulated doors, windows, smoke and CO detectors, locks, lights, thermostats, PC vitals and five generated night camera scenes — no Home Assistant or network required. Added an overview of how the pieces fit, a product render of the voice app, and clear setup requirements.</p>
+        <div class="progress-result"><strong>Result:</strong> anyone can try the dashboard on a desktop or phone with no install and no account, and see exactly what S.A.R.R is and needs before downloading anything.</div>
+      </article>
+
+      <article class="progress-entry">
+        <div class="progress-meta"><span class="progress-date">December 29, 2026</span><span class="progress-tag">Frigate field report</span></div>
+        <h2>10-day Frigate alert reliability study</h2>
+        <p>Went back through 10.2 days of camera history and checked the thumbnail for every alert: 4,699 review items produced 355 alerts, with 18 confirmed false (5.1%) and 6 too dark to call (6.8% worst case). The split was the real finding — 1.1% false in daylight versus 16.5% at night, and a 24-hour nor&rsquo;easter produced 4 confirmed false in 35 alerts (11.4%). The review also exposed a prompt-context overflow that had been dropping alert descriptions during the storm; lowering the context window fixed it.</p>
+        <div class="progress-result"><strong>Result:</strong> a public field report with the full tables, method and limits — real numbers to compare against instead of guesses about what &ldquo;normal&rdquo; false-alert rates look like.</div>
+      </article>
+
+      <article class="progress-entry">
+        <div class="progress-meta"><span class="progress-date">December 29, 2026</span><span class="progress-tag">Camera alerts</span></div>
+        <h2>Sharper alert previews and reliable notifications</h2>
+        <p>Raised Frigate camera-alert previews from 180p to 360p at very high quality, so GIF previews stay crisp on large screens (1280&times;360 for wide cameras, 480&times;360 for the doorbell). On the notification side, restored missing images by switching to absolute URLs and replaced fixed phone-notify service names with device-targeted actions so a phone re-registration cannot break alerts. Added automatic repair monitoring and a watchdog for the local stack.</p>
+        <div class="progress-result"><strong>Result:</strong> sharper previews at negligible CPU cost, test alerts deliver their snapshot, zero open repair issues, and future phone renames no longer take notifications offline.</div>
+      </article>
+
+      <article class="progress-entry">
+        <div class="progress-meta"><span class="progress-date">December 28, 2026</span><span class="progress-tag">S.A.R.R Voice</span></div>
+        <h2>S.A.R.R Voice reached its first release candidate</h2>
+        <p>Built the S.A.R.R Voice Android app and PC companion bridge. Tap TALK and speak: the recording travels over your private network to your PC, whisper.cpp transcribes it locally, OpenCode writes the reply, and Microsoft neural voices read it back. It includes 12 voices, open-mic mode with headset barge-in, image attachments, tap-to-replay, in-app updates, a shield / waveform / neural-brain visual stage, and a Demo mode that works with no PC at all.</p>
+        <div class="progress-result"><strong>Result:</strong> signed release APK and AAB, Play listing and privacy policy ready for closed testing — with Demo mode letting anyone try the app before wiring up a PC.</div>
+      </article>
+
+      <article class="progress-entry">
+        <div class="progress-meta"><span class="progress-date">December 28, 2026</span><span class="progress-tag">Dashboards</span></div>
+        <h2>Security dashboards and alerts that explain themselves</h2>
+        <p>Rebuilt the Home Assistant security views around one question: what is happening at home right now? The S.A.R.R dashboards bring a 3D floorplan, doors and windows, smoke and CO detectors, locks, lights, thermostats, cameras and PC vitals into one calm screen. Camera alerts now arrive with an animated preview and a short title, summary and scene description written by a local LLM before the push goes out.</p>
+        <div class="progress-result"><strong>Result:</strong> one readable view of the whole house, and alerts that tell you what happened instead of just firing a raw motion notification.</div>
+      </article>
+    </div>
+
+    <h2 class="progress-subhead">Still in progress</h2>
+    <ul class="progress-next">
+      <li><strong>S.A.R.R Console</strong> — standalone Android floorplan HUD fed directly from local MQTT, Frigate and Hubitat; drag-and-drop floorplan editing is next.</li>
+      <li><strong>S.A.R.R Voice for iPhone</strong> — needs its own app build and will connect over Tailscale.</li>
+      <li><strong>S.A.R.R novel</strong> — manuscript in development under the pen name C. N. Pierce; cover art and the opening chapter are online.</li>
+    </ul>
+
+    <p class="report-back"><a href="index.html">← Back to Sarr Studios</a></p>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap" style="width:100%">
+    <div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap">
+      <span>© 2026 Sarr Studios. All rights reserved.</span>
+      <span><a href="demo/">Live demo</a> · <a href="notes/frigate-alert-reliability.html">Field notes</a> · <a href="progress.html">Progress</a> · <a href="privacy.html">Privacy policy</a> · <a href="mailto:contact@sarrstudios.com">Contact</a></span>
+    </div>
+    <p class="disclaimer">Sarr Studios is not affiliated with, sponsored by, or endorsed by X-Sense, Reolink, Home Assistant, Frigate, Ecobee, or any other third-party brand mentioned. All product names and trademarks belong to their respective owners.</p>
+  </div>
+</footer>
+</body>
+</html>
