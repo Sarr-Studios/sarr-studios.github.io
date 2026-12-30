@@ -20,7 +20,7 @@
       <a href="#voice"><span class="pre">S.A.R.R </span>Voice</a>
       <a href="#console"><span class="pre">S.A.R.R </span>Console</a>
       <a href="#home"><span class="pre">S.A.R.R </span>Dashboards</a>
-      <a href="#book">Book</a>
+      <a href="book.html">Book</a>
       <a href="#contact">Contact</a>
     </nav>
   </div>
@@ -128,36 +128,6 @@
     </div>
   </section>
 
-  <section id="book">
-    <div class="wrap">
-      <div class="sec-head"><span class="tag">Novel</span><h2>The S.A.R.R Novel</h2></div>
-      <div class="book-wrap">
-        <div class="card">
-          <h3>A story about the machines that watch over us</h3>
-          <div class="muted" style="margin:-2px 0 10px; letter-spacing:.6px">by C. N. Pierce</div>
-          <p>S.A.R.R — See, Analyze, React, Report — is a novel in progress about a security intelligence that sees everything in a house and has to decide what protecting someone actually means. Quiet, atmospheric science fiction with a lot of heart and a very watchful machine at its centre.</p>
-          <p class="muted">Manuscript in development. The novel is a separate project from the Sarr tools and will move to its own book site when it&rsquo;s ready; excerpts and release news will be posted here until then.</p>
-        </div>
-        <div class="card">
-          <div class="book-quote">“Observation is the foundation of care. And I have had exceptional teachers.”</div>
-          <div class="muted" style="margin-top:10px">— Sarr, Chapter 19</div>
-          <div class="chips" style="margin-top:18px"><span class="chip">Sci-fi</span><span class="chip">AI</span><span class="chip">In progress</span></div>
-        </div>
-      </div>
-      <div class="excerpt-cta">
-        <div class="excerpt-copy">
-          <div class="eyebrow">Read the opening</div>
-          <p class="excerpt-p">The digital blueprint of the multi-level house glowed on the laptop screen, a silent, two-dimensional fortress mapped out in crisp custom code. It was 3:15 AM, which meant Dean Cross was running on exactly three hours of sleep—a standard operating baseline these days. While his wife Elena and young son Miles slept securely upstairs, and the dog and three cats held down the living room, he sat in the quiet hum of the basement network rack, pushing an update to his proprietary security server. The high-speed fiber connection pulsed with encrypted traffic, every environmental sensor and perimeter contact tied directly into a localized, impenetrable loop. It was a perfectly quiet, suburban night in South Jersey, right up until the primary interface flashed a hard, silent red.</p>
-          <p class="excerpt-p excerpt-fade">It wasn’t true AI yet—not by a long shot. Right now, Sarr — the S.A.R.R system, short for See, Analyze, React, Report — was a relentless, locally-compiled state machine, a deeply personal after-hours project completely divorced from his day job as a low-voltage technician—pulling wire through crawl spaces and configuring commercial fire and life-safety systems. While bloated, cloud-dependent commercial systems choked on latency and leaked telemetry to corporate servers, his grid evaluated threats entirely on the metal. And right now, the system wasn’t guessing; it was registering a compromised contact sensor on the east-facing kitchen window.</p>
-          <a class="btn" href="excerpt.html">Read Chapter 1 →</a>
-        </div>
-        <a class="excerpt-cover-link" href="excerpt.html" aria-label="Read the opening of S.A.R.R">
-          <img class="excerpt-cover" src="assets/cover.jpg" alt="S.A.R.R cover by C. N. Pierce">
-        </a>
-      </div>
-    </div>
-  </section>
-
   <section id="contact">
     <div class="wrap">
       <div class="sec-head"><span class="tag">Contact</span><h2>Get in touch</h2></div>
@@ -181,5 +151,8 @@
     <p class="disclaimer">Sarr Studios is not affiliated with, sponsored by, or endorsed by X-Sense, Reolink, Home Assistant, Frigate, Ecobee, or any other third-party brand mentioned. All product names and trademarks belong to their respective owners.</p>
   </div>
 </footer>
+<script>
+if (location.hash === '#book' || location.hash === '#menu-book') location.replace('book.html');
+</script>
 </body>
 </html>
