@@ -240,6 +240,7 @@
     { id: 'front_porch_lights', name: 'Front Porch Lights', short: 'Front Porch',
       lights: ['light.front_porch'] },
   ];
+  const FAN_MARKER = { id: 'living_fan', name: 'Living Room Fan', floor: '1F', x: 486, y: 665, entity: 'switch.living_room_living_room_fan_switch' };
   const CW = 1272, CH = 640, CDPR = 2;
   const VRAM_LIT_ORDER = [[0,0],[1,0],[2,0],[0,1],[1,1],[2,1],[3,1],[0,2],[1,2],[2,2],[3,2],[3,2]];
   const MONO = "ui-monospace, 'DejaVu Sans Mono', 'SFMono-Regular', Consolas, monospace";
@@ -499,20 +500,6 @@
           .ctl { height:23px; padding:0 9px; border-radius:11px; border:1px solid rgba(62,233,208,.18); background:rgba(4,18,24,.78);
             color:#ccfff7; font-family:${MONO}; font-size:8.8px; font-weight:700; letter-spacing:.6px; cursor:pointer; }
           .ctl:hover { border-color:rgba(62,233,208,.45); }
-          .fan-ctl { position:absolute; left:24px; bottom:50px; width:270px; height:42px; display:flex; align-items:center; gap:9px; padding:0 12px; z-index:7;
-            border-radius:12px; border:1px solid rgba(62,233,208,.18); background:rgba(4,18,24,.82); color:#9fd8d0;
-            font-family:${MONO}; font-size:10.5px; font-weight:700; letter-spacing:.7px; white-space:nowrap; text-align:left; cursor:pointer; }
-          .fan-ctl:hover { border-color:rgba(62,233,208,.45); }
-          .fan-ctl svg.fan-ico { width:27px; height:27px; flex:none; color:#7fb0ab; }
-          .fan-ctl .fan-blades { transform-box:view-box; transform-origin:16px 16px; }
-          .fan-ctl .fan-state { margin-left:auto; padding:4px 9px; border-radius:999px; font-size:9.4px; font-weight:800; letter-spacing:.4px;
-            color:#7fb0ab; background:rgba(127,127,127,.12); border:1px solid rgba(62,233,208,.14); }
-          .fan-ctl.on { border-color:rgba(62,233,208,.55); background:linear-gradient(135deg, rgba(12,45,50,.92), rgba(4,20,26,.92)); box-shadow:0 0 16px rgba(62,233,208,.16); color:#dffef8; }
-          .fan-ctl.on svg.fan-ico { color:#3ee9d0; filter:drop-shadow(0 0 4px rgba(62,233,208,.65)); }
-          .fan-ctl.on .fan-blades { animation:ow-fan-spin 2.6s linear infinite; }
-          .fan-ctl.on .fan-state { color:#02201d; background:linear-gradient(135deg,#3ee9d0,#10bfa8); border-color:transparent; }
-          .fan-ctl.unavailable { opacity:.6; }
-          @keyframes ow-fan-spin { to { transform:rotate(360deg); } }
           #canvas { position:absolute; left:0; top:0; width:1272px; height:640px; display:block; touch-action:none; cursor:grab; z-index:1; }
           #canvas:active { cursor:grabbing; }
           .tip { position:absolute; z-index:12; pointer-events:none; display:none; padding:7px 10px; border-radius:10px;
@@ -686,17 +673,6 @@
               <div class="fpill status" id="floorStatus"><i></i><span>SYSTEM NORMAL</span></div>
               <div class="tabs" id="tabs"></div>
               <div class="controls"><button class="ctl" id="btnTop">TOP</button><button class="ctl" id="btnReset">RESET</button></div>
-              <button class="fan-ctl" id="fanBtn" type="button" aria-pressed="false" aria-label="Living room fan">
-                <svg class="fan-ico" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
-                  <g class="fan-blades">
-                    <path d="M16 15.2C15.2 11 13.4 7.4 10.2 5.6C9.2 7 9.8 9.8 11.8 12.2C13 13.7 14.5 14.8 16 15.2Z" opacity=".92"/>
-                    <path d="M16 15.2C15.2 11 13.4 7.4 10.2 5.6C9.2 7 9.8 9.8 11.8 12.2C13 13.7 14.5 14.8 16 15.2Z" opacity=".92" transform="rotate(120 16 16)"/>
-                    <path d="M16 15.2C15.2 11 13.4 7.4 10.2 5.6C9.2 7 9.8 9.8 11.8 12.2C13 13.7 14.5 14.8 16 15.2Z" opacity=".92" transform="rotate(240 16 16)"/>
-                  </g>
-                  <circle cx="16" cy="16" r="2.8" fill="#04151a" stroke="currentColor" stroke-width="1.8"/>
-                </svg>
-                <span>LIVING ROOM FAN</span><span class="fan-state" id="fanState">—</span>
-              </button>
               <canvas id="canvas" width="${CW * CDPR}" height="${CH * CDPR}"></canvas>
               <div class="tip" id="tip"></div>
               <div class="chips" id="chips"></div>
@@ -737,8 +713,6 @@
       this._ctx = this._canvas.getContext('2d');
       this._tip = this.shadowRoot.getElementById('tip');
       this._tabsEl = this.shadowRoot.getElementById('tabs');
-      this._fanBtn = this.shadowRoot.getElementById('fanBtn');
-      this._fanStateEl = this.shadowRoot.getElementById('fanState');
       this._chipsEl = this.shadowRoot.getElementById('chips');
       this._bpListEl = this.shadowRoot.getElementById('bpList');
       this._bpCountEl = this.shadowRoot.getElementById('bpCount');
@@ -807,10 +781,6 @@
           this._scheduleDraw();
           return;
         }
-        if (btn && btn.id === 'fanBtn') {
-          this._toggleFan();
-          return;
-        }
         if (ev.target.closest('#bpClear')) {
           ev.preventDefault();
           this._clearBypasses();
@@ -877,16 +847,9 @@
       });
     }
 
-    _updateFanButton() {
-      if (!this._fanBtn || !this._hass) return;
-      const s = this._hass.states?.['switch.living_room_living_room_fan_switch'];
-      const on = s?.state === 'on';
-      const avail = !!s && s.state !== 'unavailable' && s.state !== 'unknown';
-      this._fanBtn.classList.toggle('on', on);
-      this._fanBtn.classList.toggle('unavailable', !avail);
-      this._fanBtn.setAttribute('aria-pressed', String(on));
-      this._fanBtn.setAttribute('aria-label', `Living room fan, ${s ? s.state : 'unavailable'}. Click to ${on ? 'turn off' : 'turn on'}.`);
-      if (this._fanStateEl) this._fanStateEl.textContent = !avail ? '—' : on ? 'ON' : 'OFF';
+    _fanMarkerOn() {
+      const s = this._hass?.states?.[FAN_MARKER.entity];
+      return s?.state === 'on';
     }
 
     _toggleFan() {
@@ -1266,7 +1229,6 @@
       if (!chips.length) chips.push({ c: HUDC.grey, text: 'NO SENSORS MAPPED ON THIS FLOOR' });
       this._chipsEl.innerHTML = chips.map(ch => `<div class="chip" style="--cc:${ch.c}"><i></i>${this._escape(ch.text)}</div>`).join('');
       this._updateBypassTile();
-      this._updateFanButton();
       this._updateClock();
     }
 
@@ -1422,6 +1384,8 @@
             this._toggleBypass(h.bypassEntity);
           } else if (h.type === 'light' && h.groupId) {
             this._toggleLightGroup(LIGHT_GROUPS.find(g => g.id === h.groupId));
+          } else if (h.type === 'fan') {
+            this._toggleFan();
           } else if (h.entity) {
             this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: h.entity }, bubbles: true, composed: true }));
           }
@@ -1450,6 +1414,22 @@
 
     _showTip(px, py, m) {
       if (!this._tip) return;
+      if (m.type === 'fan') {
+        const s = this._hass?.states?.[m.entity];
+        const on = s?.state === 'on';
+        const avail = !!s && s.state !== 'unavailable' && s.state !== 'unknown';
+        const stateText = !avail ? 'Unavailable' : on ? 'On' : 'Off';
+        const extra = !avail ? 'Switch unavailable' : on ? 'Click to turn off' : 'Click to turn on';
+        this._tip.innerHTML = `<b>${this._escape(m.name)}</b>${this._escape(stateText)}<small>${this._escape(extra)}</small>`;
+        this._tip.style.display = 'block';
+        const tw = 210;
+        let left = px + 14;
+        if (left + tw > CW - 8) left = px - tw - 12;
+        let top = Math.max(8, Math.min(CH - 78, py - 12));
+        this._tip.style.left = left + 'px';
+        this._tip.style.top = top + 'px';
+        return;
+      }
       if (m.type === 'light') {
         const on = this._lightOn(m), avail = this._lightAvail(m);
         const stateText = !avail ? 'Unavailable' : on ? 'On' : 'Off';
@@ -1624,7 +1604,7 @@
       const tick = () => {
         if (!this.isConnected) return;
         const info = this._stateForFloor();
-        const needPulse = info.alerts > 0 || info.warns > 0 || this._dragging;
+        const needPulse = info.alerts > 0 || info.warns > 0 || this._dragging || (this._floor === FAN_MARKER.floor && this._fanMarkerOn());
         if (needPulse) {
           this._draw(performance.now());
           this._pulseRaf = requestAnimationFrame(tick);
@@ -1910,6 +1890,47 @@
         ctx.fillRect(p.x - 2.2, p.y + 2.3, 4.4, 1.7);
         ctx.fillStyle = on ? '#f59e0b' : color;
         ctx.fillRect(p.x - 1.5, p.y + 4.3, 3.0, 1.5);
+        ctx.restore();
+      }
+
+      // living-room fan marker (beside the living-room light; click to toggle)
+      if (this._floor === FAN_MARKER.floor) {
+        const p = project(FAN_MARKER.x, FAN_MARKER.y, 8);
+        const fs = this._hass?.states?.[FAN_MARKER.entity];
+        const on = fs?.state === 'on';
+        const avail = !!fs && fs.state !== 'unavailable' && fs.state !== 'unknown';
+        const color = !avail ? '#6f8589' : on ? '#3ee9d0' : '#8aa7ad';
+        markerList.push({ type: 'fan', entity: FAN_MARKER.entity, name: FAN_MARKER.name,
+          sx: p.x, sy: p.y, depth: p.depth, hitRadius: 20, color, on, avail });
+        ctx.save();
+        if (on) {
+          const halo = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, 27);
+          halo.addColorStop(0, 'rgba(62,233,208,.32)');
+          halo.addColorStop(0.55, 'rgba(62,233,208,.11)');
+          halo.addColorStop(1, 'rgba(62,233,208,0)');
+          ctx.fillStyle = halo;
+          ctx.beginPath(); ctx.arc(p.x, p.y, 27, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.beginPath(); ctx.arc(p.x, p.y, 10.5, 0, Math.PI * 2);
+        ctx.fillStyle = on ? 'rgba(4,30,31,.94)' : 'rgba(4,22,25,.92)'; ctx.fill();
+        ctx.lineWidth = on ? 2.4 : 1.9;
+        ctx.strokeStyle = color;
+        ctx.shadowColor = color; ctx.shadowBlur = on ? 12 : 4; ctx.stroke();
+        ctx.shadowBlur = 0;
+        // three-blade fan glyph; spins while on
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(on ? now / 380 : -0.55);
+        ctx.fillStyle = color;
+        for (let i = 0; i < 3; i++) {
+          ctx.rotate((Math.PI * 2) / 3);
+          ctx.beginPath();
+          ctx.ellipse(0, -5.0, 2.1, 4.1, 0.42, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+        ctx.beginPath(); ctx.arc(p.x, p.y, 1.8, 0, Math.PI * 2);
+        ctx.fillStyle = on ? '#eafffb' : color; ctx.fill();
         ctx.restore();
       }
 
