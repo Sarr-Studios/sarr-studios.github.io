@@ -34,7 +34,7 @@
       <div class="vdemo-head">
         <div class="eyebrow">Live browser demo</div>
         <h1>Talk to <span>Sarr</span>.</h1>
-        <p>Tap TALK and speak — or type below. Your browser listens, the mic wave moves with the room, a neural brain appears while Sarr thinks, and the reply is spoken aloud. It's a sample demo: replies are canned and everything stays in your browser.</p>
+        <p>Tap TALK and speak — or type below. Your browser listens, the mic wave moves with the room, a neural brain appears while Sarr thinks, and the reply is spoken aloud. You can also give Sarr directions: say “take me to the book”, “go to the dashboards”, “open the console”, or “take me to contact” and Sarr will read the confirmation and take you there. It's a sample demo: replies are canned and everything stays in your browser.</p>
       </div>
 
       <div class="vdemo-card">
@@ -53,7 +53,14 @@
             <span>TALK</span>
           </button>
         </div>
-        <p class="demo-note">Demo only: replies are sample text, speech uses your browser's built-in voice, and nothing is sent to any server. Voice recognition needs a browser that supports the Web Speech API (Chrome, Edge, Safari) and works on HTTPS; typing works everywhere.</p>
+        <div class="vdemo-suggest" aria-label="Try a voice command">
+          <span class="vdemo-suggest-label">Say or tap:</span>
+          <button type="button" data-cmd="Take me to the book">“Take me to the book”</button>
+          <button type="button" data-cmd="Go to the dashboards">“Go to the dashboards”</button>
+          <button type="button" data-cmd="Open the console">“Open the console”</button>
+          <button type="button" data-cmd="Take me to contact">“Take me to contact”</button>
+        </div>
+        <p class="demo-note">Demo only: replies are sample text, speech uses your browser's built-in voice, and nothing is sent to any server. Voice recognition needs a browser that supports the Web Speech API (Chrome, Edge, Safari) and works on HTTPS; typing and the command buttons work everywhere.</p>
       </div>
 
       <div class="vdemo-extra">

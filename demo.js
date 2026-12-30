@@ -106,11 +106,15 @@
     if (state === 'speaking') setState('idle');
   }
 
-  function speak(text) {
+  function speak(text, onDone) {
     setState('speaking');
+    const finish = () => {
+      finishSpeaking();
+      if (typeof onDone === 'function') onDone();
+    };
     if (!('speechSynthesis' in window)) {
       statusEl.textContent = 'Speech synthesis is not available in this browser — reply shown above.';
-      speechTimer = setTimeout(() => finishSpeaking(), 1400);
+      speechTimer = setTimeout(finish, 1400);
       return;
     }
     try {
@@ -121,14 +125,51 @@
       utterance.pitch = 1.0;
       const voice = pickVoice();
       if (voice) utterance.voice = voice;
-      utterance.onend = finishSpeaking;
-      utterance.onerror = finishSpeaking;
+      utterance.onend = finish;
+      utterance.onerror = finish;
       speechSynthesis.speak(utterance);
       const estimated = Math.max(2500, text.length * 62);
-      speechTimer = setTimeout(finishSpeaking, estimated + 4000);
+      speechTimer = setTimeout(finish, estimated + 4000);
     } catch (err) {
-      speechTimer = setTimeout(() => finishSpeaking(), 1600);
+      speechTimer = setTimeout(finish, 1600);
     }
+  }
+
+  const NAV_ROUTES = [
+    { name: 'the book', target: 'book.html', aliases: ['book', 'novel', 'manuscript', 'read the book', 'sarr book'] },
+    { name: 'the dashboards', target: 'index.html#home', aliases: ['dashboards', 'dashboard', 'home assistant', 'security dashboards', 'sarr dashboards'] },
+    { name: 'the S.A.R.R Console', target: 'index.html#console', aliases: ['console', 'sarr console'] },
+    { name: 'S.A.R.R Voice', target: 'index.html#voice', aliases: ['voice', 'sarr voice', 'voice app'] },
+    { name: 'the live dashboard demo', target: 'demo/', aliases: ['live demo', 'dashboard demo', 'hud demo', 'interactive demo'] },
+    { name: 'the progress page', target: 'progress.html', aliases: ['progress', 'updates', 'roadmap'] },
+    { name: 'the privacy policy', target: 'privacy.html', aliases: ['privacy', 'privacy policy'] },
+    { name: 'the contact section', target: 'index.html#contact', aliases: ['contact', 'contact page', 'get in touch', 'email'] },
+    { name: 'the home page', target: 'index.html', aliases: ['home', 'home page', 'start', 'top', 'main page'] },
+  ];
+
+  function navIntentFor(inputText) {
+    const raw = (inputText || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+    const hasTrigger = /\b(take me|go to|open|show me|navigate|bring me|switch to|jump to)\b/.test(raw);
+    const cleaned = raw
+      .replace(/\b(please|can you|could you|take me|go to|open|show me|navigate|bring me|switch to|jump to|to|the|a|an|page|section|on this site|site|tab)\b/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    for (const route of NAV_ROUTES) {
+      for (const alias of route.aliases) {
+        if (cleaned === alias) return route;
+        if (hasTrigger && alias.length > 3 && raw.includes(alias)) return route;
+      }
+      if (hasTrigger && cleaned === route.aliases[0]) return route;
+    }
+    return null;
+  }
+
+  function goToRoute(route) {
+    const line = 'Opening ' + route.name + '.';
+    addBubble(line, 'sarr');
+    speak(line, () => {
+      window.location.href = route.target;
+    });
   }
 
   function handleUserText(text) {
@@ -136,6 +177,11 @@
     if (!t || state === 'thinking') return;
     stopVoiceInput();
     addBubble(t, 'user');
+    const route = navIntentFor(t);
+    if (route) {
+      goToRoute(route);
+      return;
+    }
     setState('thinking');
     const delay = 900 + Math.random() * 500;
     thinkingTimer = setTimeout(() => {
@@ -224,6 +270,15 @@
   }
   sendBtn.addEventListener('click', sendTyped);
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendTyped(); });
+  document.querySelectorAll('[data-cmd]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const cmd = btn.getAttribute('data-cmd') || '';
+      if (!cmd) return;
+      if (state === 'listening') { stopVoiceInput(); setState('idle'); }
+      if (state === 'speaking') { try { speechSynthesis.cancel(); } catch (_) {} finishSpeaking(); }
+      handleUserText(cmd);
+    });
+  });
 
   /* ---------------- canvas drawing ---------------- */
 
