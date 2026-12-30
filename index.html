@@ -7,7 +7,7 @@
   <meta name="description" content="Sarr Studios builds practical, privacy-first security: the S.A.R.R Voice app, S.A.R.R Console, Home Assistant security dashboards, and the S.A.R.R novel.">
   <meta name="theme-color" content="#030a0d">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=20261229e">
+  <link rel="stylesheet" href="styles.css?v=20261229f">
 </head>
 <body>
 <header>
@@ -201,15 +201,15 @@
         </div>
         <div class="suite-grid">
           <figure class="suite-card">
-            <div class="suite-shot"><img src="assets/camera-alerts-preview.webp" width="1440" height="900" loading="lazy" alt="Camera Alerts desktop card, illustrative render with demo data: searchable alert feed with simulated night camera previews, camera filters and AI-generated alert descriptions"></div>
+            <div class="suite-shot"><button type="button" class="suite-open" data-src="assets/camera-alerts-preview.webp" data-title="Camera Alerts — desktop card" data-caption="Illustrative render with simulated feeds: searchable alert history, GIF previews, per-camera filters and local-LLM alert descriptions." aria-label="Enlarge Camera Alerts preview"><img src="assets/camera-alerts-preview.webp" width="1440" height="900" loading="lazy" alt="Camera Alerts desktop card, illustrative render with demo data: searchable alert feed with simulated night camera previews, camera filters and AI-generated alert descriptions"></button></div>
             <figcaption><strong>Camera Alerts — desktop card</strong><span>Searchable alert history with GIF previews, per-camera filters and a short title, summary and scene description written locally for every alert. Illustrative render with simulated feeds.</span></figcaption>
           </figure>
           <figure class="suite-card">
-            <div class="suite-shot"><img src="assets/face-review-preview.webp" width="1440" height="900" loading="lazy" alt="Face Review desktop card, illustrative render with demo data: queue of face captures shown as placeholder silhouettes with tag and confirm actions"></div>
+            <div class="suite-shot"><button type="button" class="suite-open" data-src="assets/face-review-preview.webp" data-title="Face Review — desktop card" data-caption="Illustrative render with demo data: placeholder silhouettes stand in for face captures — no real faces." aria-label="Enlarge Face Review preview"><img src="assets/face-review-preview.webp" width="1440" height="900" loading="lazy" alt="Face Review desktop card, illustrative render with demo data: queue of face captures shown as placeholder silhouettes with tag and confirm actions"></button></div>
             <figcaption><strong>Face Review — desktop card</strong><span>Review unknown face captures, confirm suggestions and tag known people in a local gallery. Illustrative render with placeholder silhouettes — no real faces.</span></figcaption>
           </figure>
           <figure class="suite-card suite-card-mobile">
-            <div class="suite-shot suite-shot-phone"><img src="assets/dashboard-mobile.webp" width="560" height="1212" loading="lazy" alt="S.A.R.R Mobile HUD captured from the live demo: live floor plan with floor tabs, door and window status, detectors and controls on a phone-sized layout"></div>
+            <div class="suite-shot suite-shot-phone"><button type="button" class="suite-open" data-src="assets/dashboard-mobile.webp" data-title="S.A.R.R Mobile HUD" data-caption="Captured from the live demo with simulated data — floorplan, safety status and room controls on a phone." aria-label="Enlarge Mobile HUD preview"><img src="assets/dashboard-mobile.webp" width="560" height="1212" loading="lazy" alt="S.A.R.R Mobile HUD captured from the live demo: live floor plan with floor tabs, door and window status, detectors and controls on a phone-sized layout"></button></div>
             <figcaption><strong>S.A.R.R Mobile HUD</strong><span>The same floorplan, safety status and room controls sized for a phone — switch floors, drag, pinch and tap markers, then scroll to lights, locks and the living-room fan. Captured from the live demo with simulated data.</span></figcaption>
           </figure>
         </div>
@@ -268,6 +268,53 @@
 </footer>
 <script>
 if (location.hash === '#book' || location.hash === '#menu-book') location.replace('book.html');
+</script>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Enlarged dashboard preview" hidden>
+  <div class="lightbox-inner">
+    <button type="button" class="lightbox-close" aria-label="Close enlarged preview">×</button>
+    <img id="lightboxImg" src="" alt="">
+    <div class="lightbox-cap" id="lightboxCap"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var lb = document.getElementById('lightbox');
+  if (!lb) return;
+  var img = document.getElementById('lightboxImg');
+  var cap = document.getElementById('lightboxCap');
+  var closeBtn = lb.querySelector('.lightbox-close');
+  var lastFocus = null;
+  function openLightbox(btn){
+    lastFocus = btn;
+    img.src = btn.getAttribute('data-src');
+    var innerImg = btn.querySelector('img');
+    img.alt = innerImg ? innerImg.alt : '';
+    cap.textContent = '';
+    var st = document.createElement('strong');
+    st.textContent = btn.getAttribute('data-title') || '';
+    cap.appendChild(st);
+    var d = btn.getAttribute('data-caption');
+    if (d) { cap.appendChild(document.createTextNode(' — ' + d)); }
+    lb.hidden = false;
+    document.body.style.overflow = 'hidden';
+    closeBtn.focus();
+  }
+  function closeLightbox(){
+    lb.hidden = true;
+    img.removeAttribute('src');
+    document.body.style.overflow = '';
+    if (lastFocus) lastFocus.focus();
+  }
+  document.addEventListener('click', function(e){
+    var btn = e.target.closest ? e.target.closest('.suite-open') : null;
+    if (btn) { e.preventDefault(); openLightbox(btn); return; }
+    if (e.target === lb || (e.target.closest && e.target.closest('.lightbox-close'))) closeLightbox();
+  });
+  document.addEventListener('keydown', function(e){
+    if (!lb.hidden && e.key === 'Escape') closeLightbox();
+  });
+})();
 </script>
 </body>
 </html>
