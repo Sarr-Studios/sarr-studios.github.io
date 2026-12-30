@@ -6,6 +6,7 @@
   <title>Sarr Studios — See. Analyze. React. Report.</title>
   <meta name="description" content="Sarr Studios builds practical, privacy-first tools: the S.A.R.R Voice app, Home Assistant security dashboards, and the S.A.R.R novel.">
   <meta name="theme-color" content="#030a0d">
+  <script>document.documentElement.className += ' js';</script>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -70,9 +71,25 @@
     </div>
   </section>
 
+  <div class="tabbar-wrap">
+    <div class="wrap">
+      <div class="tabbar" role="tablist" aria-label="Choose a section: technology or the book">
+        <button class="tab" id="tab-tech" role="tab" aria-selected="true" aria-controls="panel-tech" data-tab="tech" type="button">
+          <span class="tab-label">Tech &amp; Tools</span>
+          <span class="tab-sub">S.A.R.R Voice · Console · Home Assistant dashboards</span>
+        </button>
+        <button class="tab" id="tab-book" role="tab" aria-selected="false" aria-controls="panel-book" data-tab="book" tabindex="-1" type="button">
+          <span class="tab-label">The Book</span>
+          <span class="tab-sub">The S.A.R.R novel by C. N. Pierce · read the opening</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabpanel" id="panel-tech" role="tabpanel" aria-labelledby="tab-tech" tabindex="0">
   <section id="voice">
     <div class="wrap">
-      <div class="sec-head"><span class="tag">01</span><h2>S.A.R.R Voice</h2></div>
+      <div class="sec-head"><span class="tag">Voice app</span><h2>S.A.R.R Voice</h2></div>
       <div class="grid">
         <div class="card app-card">
           <img class="app-icon" src="assets/icon-512.png" alt="S.A.R.R Voice icon — white shield with teal eye and amber voice bars">
@@ -100,9 +117,31 @@
     </div>
   </section>
 
+  <section id="home">
+    <div class="wrap">
+      <div class="sec-head"><span class="tag">Dashboards</span><h2>Home Assistant &amp; Security Dashboards</h2></div>
+      <div class="card">
+        <h3>Security-first dashboards for Home Assistant</h3>
+        <p>Custom S.A.R.R dashboards that bring Reolink cameras, Frigate alerts, door and window sensors, X-Sense fire and CO detectors, locks and lights into one calm, readable view. Built to answer the only question that matters at 2 a.m.: what is happening in my house right now?</p>
+        <div class="chips"><span class="chip">Home Assistant</span><span class="chip">Frigate</span><span class="chip">X-Sense</span><span class="chip">Reolink</span><span class="chip">MQTT</span></div>
+        <div class="demo-cta">
+          <a class="btn" href="demo/">Open the live demo →</a>
+          <span class="muted">Interactive dashboard demo with simulated events, dummy camera feeds and no Home Assistant needed.</span>
+        </div>
+        <figure class="dash-figure">
+          <a href="assets/dashboard-hud.webp" target="_blank" rel="noopener"><img src="assets/dashboard-hud.webp" width="2000" height="860" loading="lazy" alt="S.A.R.R dashboard in Home Assistant showing a 3D floor plan with doors, windows, smoke and CO detectors, lights, locks, climate, cameras and PC vitals"></a>
+          <figcaption>Dashboard preview with demo data · <a href="assets/dashboard-hud.webp" target="_blank" rel="noopener">open full size</a></figcaption>
+        </figure>
+        <p class="report-link"><a href="notes/frigate-alert-reliability.html">Field report: 10 days of Frigate alert accuracy — 355 alerts, 5.1% confirmed false →</a></p>
+      </div>
+    </div>
+  </section>
+  </div><!-- /panel-tech -->
+
+  <div class="tabpanel" id="panel-book" role="tabpanel" aria-labelledby="tab-book" tabindex="0">
   <section id="book">
     <div class="wrap">
-      <div class="sec-head"><span class="tag">02</span><h2>The S.A.R.R Novel</h2></div>
+      <div class="sec-head"><span class="tag">Novel</span><h2>The S.A.R.R Novel</h2></div>
       <div class="book-wrap">
         <div class="card">
           <h3>A story about the machines that watch over us</h3>
@@ -129,30 +168,11 @@
       </div>
     </div>
   </section>
-
-  <section id="home">
-    <div class="wrap">
-      <div class="sec-head"><span class="tag">03</span><h2>Home Assistant &amp; Security Dashboards</h2></div>
-      <div class="card">
-        <h3>Security-first dashboards for Home Assistant</h3>
-        <p>Custom S.A.R.R dashboards that bring Reolink cameras, Frigate alerts, door and window sensors, X-Sense fire and CO detectors, locks and lights into one calm, readable view. Built to answer the only question that matters at 2 a.m.: what is happening in my house right now?</p>
-        <div class="chips"><span class="chip">Home Assistant</span><span class="chip">Frigate</span><span class="chip">X-Sense</span><span class="chip">Reolink</span><span class="chip">MQTT</span></div>
-        <div class="demo-cta">
-          <a class="btn" href="demo/">Open the live demo →</a>
-          <span class="muted">Interactive dashboard demo with simulated events, dummy camera feeds and no Home Assistant needed.</span>
-        </div>
-        <figure class="dash-figure">
-          <a href="assets/dashboard-hud.webp" target="_blank" rel="noopener"><img src="assets/dashboard-hud.webp" width="2000" height="860" loading="lazy" alt="S.A.R.R dashboard in Home Assistant showing a 3D floor plan with doors, windows, smoke and CO detectors, lights, locks, climate, cameras and PC vitals"></a>
-          <figcaption>Dashboard preview with demo data · <a href="assets/dashboard-hud.webp" target="_blank" rel="noopener">open full size</a></figcaption>
-        </figure>
-        <p class="report-link"><a href="notes/frigate-alert-reliability.html">Field report: 10 days of Frigate alert accuracy — 355 alerts, 5.1% confirmed false →</a></p>
-      </div>
-    </div>
-  </section>
+  </div><!-- /panel-book -->
 
   <section id="contact">
     <div class="wrap">
-      <div class="sec-head"><span class="tag">04</span><h2>Get in touch</h2></div>
+      <div class="sec-head"><span class="tag">Contact</span><h2>Get in touch</h2></div>
       <div class="contact-box">
         <div>
           <h3 style="margin:0 0 6px">Questions, testing, or a project in mind?</h3>
@@ -173,5 +193,97 @@
     <p class="disclaimer">Sarr Studios is not affiliated with, sponsored by, or endorsed by X-Sense, Reolink, Home Assistant, Frigate, Ecobee, or any other third-party brand mentioned. All product names and trademarks belong to their respective owners.</p>
   </div>
 </footer>
+<script>
+(function(){
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.tabbar [role="tab"]'));
+  var tabbar = document.querySelector('.tabbar-wrap');
+  var header = document.querySelector('header');
+  var panels = {};
+  tabs.forEach(function(t){ panels[t.dataset.tab] = document.getElementById(t.getAttribute('aria-controls')); });
+  var hashTab = { '#tech':'tech', '#voice':'tech', '#home':'tech', '#book':'book', '#menu-book':'book' };
+  var current = null;
+
+  function stickyH(){ return header.offsetHeight + tabbar.offsetHeight; }
+  function syncSticky(){ document.documentElement.style.setProperty('--sticky-h', stickyH() + 'px'); }
+  function scrollToEl(el){
+    var y = el.getBoundingClientRect().top + window.scrollY - stickyH() - 12;
+    window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+  }
+  function activate(name, opts){
+    opts = opts || {};
+    if (!panels[name]) name = 'tech';
+    current = name;
+    tabs.forEach(function(t){
+      var on = t.dataset.tab === name;
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+      t.tabIndex = on ? 0 : -1;
+    });
+    Object.keys(panels).forEach(function(k){
+      var p = panels[k], on = k === name;
+      p.classList.toggle('is-active', on);
+      if (on) p.removeAttribute('hidden'); else p.setAttribute('hidden', '');
+    });
+    if (opts.history !== false) {
+      try { history.replaceState(null, '', '#' + name); } catch (e) { location.hash = name; }
+    }
+    if (opts.focus) {
+      var t = tabs.filter(function(x){ return x.dataset.tab === name; })[0];
+      if (t) t.focus();
+    }
+    if (opts.scroll) scrollToEl(panels[name]);
+  }
+
+  tabs.forEach(function(t, i){
+    t.addEventListener('click', function(){ activate(t.dataset.tab, { scroll: true }); });
+    t.addEventListener('keydown', function(e){
+      var k = e.key, n = null;
+      if (k === 'ArrowRight' || k === 'ArrowDown') n = (i + 1) % tabs.length;
+      else if (k === 'ArrowLeft' || k === 'ArrowUp') n = (i - 1 + tabs.length) % tabs.length;
+      else if (k === 'Home') n = 0;
+      else if (k === 'End') n = tabs.length - 1;
+      if (n === null) return;
+      e.preventDefault();
+      activate(tabs[n].dataset.tab, { focus: true, scroll: true });
+    });
+  });
+
+  function handleHash(initial){
+    var h = location.hash;
+    if (!h) { if (initial) activate('tech', { history: false }); return; }
+    var id = h.slice(1);
+    var el = document.getElementById(id);
+    var mapped = hashTab[h] || (el && el.closest('.tabpanel') ? el.closest('.tabpanel').id.replace('panel-', '') : null);
+    if (mapped && panels[mapped]) {
+      activate(mapped, { history: false });
+      if (id && el && el.id !== 'tech' && el.id !== 'book') {
+        requestAnimationFrame(function(){ requestAnimationFrame(function(){ scrollToEl(el); }); });
+      } else {
+        window.scrollTo({ top: 0 });
+      }
+    }
+  }
+
+  document.addEventListener('click', function(e){
+    var a = e.target.closest ? e.target.closest('a[href^="#"]') : null;
+    if (!a) return;
+    var h = a.getAttribute('href');
+    if (h.length < 2) return;
+    var el = document.getElementById(h.slice(1));
+    if (!el) return;
+    var panel = el.closest('.tabpanel');
+    if (panel && panel.classList.contains('is-active')) return; // let native anchor + scroll-margin handle it
+    e.preventDefault();
+    var name = panel ? panel.id.replace('panel-', '') : current;
+    activate(name, { history: false });
+    try { history.replaceState(null, '', h); } catch (err) {}
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){ scrollToEl(el); }); });
+  });
+
+  window.addEventListener('hashchange', function(){ handleHash(false); });
+  window.addEventListener('resize', syncSticky);
+  syncSticky();
+  handleHash(true);
+})();
+</script>
 </body>
 </html>
