@@ -35,6 +35,13 @@
     <div class="progress-list">
       <article class="progress-entry">
         <div class="progress-meta"><span class="progress-date">January 1, 2027</span><span class="progress-tag">S.A.R.R Console</span></div>
+        <h2>Desktop console: live view, 24/7 playback and in-app updates</h2>
+        <p>Brought the desktop console up to the phone's level without pulling in outside dashboards: it uses only the data S.A.R.R owns. The Cameras tab now plays the live camera feed, and Review plays the 24/7 review recording with a zoomable timeline, recording coverage blocks, event markers and a centred scrub line &mdash; drag to move through the day, click an event to jump to it with its description. Added one-tap in-app updates on desktop: the app checks the engine for a newer published package, downloads it, swaps itself and restarts.</p>
+        <div class="progress-result"><strong>Result:</strong> the desktop console shows live and recorded video, jumps to events in one click, and updates itself from the same engine that serves the phone app.</div>
+      </article>
+
+      <article class="progress-entry">
+        <div class="progress-meta"><span class="progress-date">January 1, 2027</span><span class="progress-tag">S.A.R.R Console</span></div>
         <h2>Our own engine, desktop console and Android app</h2>
         <p>Built the first working slice of the standalone S.A.R.R Console &mdash; our own local engine, with no Home Assistant or Frigate dependency. The engine handles 24/7 RTSP recording with a searchable segment index and retention, local object detection on the GPU, IoU tracking into events, per-camera zones and masks, tri-level green / yellow / red escalation rules with alerts, X-Sense fire and security sensors straight from the local MQTT broker, sub-second WebRTC live video, and a REST + WebSocket API. On top of it: an Android companion and a desktop console with live alerts, events, sensors and camera snapshots, one-tap in-app updates, and a new four-tab phone layout &mdash; Map first, then Status (fire + security summary), Cameras and Review.</p>
         <div class="progress-result"><strong>Result:</strong> an independent local console that records, detects, tracks, raises graded alerts and streams live video on its own hardware &mdash; reachable over LAN, WireGuard or Tailscale.</div>
