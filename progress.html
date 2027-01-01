@@ -34,6 +34,20 @@
 
     <div class="progress-list">
       <article class="progress-entry">
+        <div class="progress-meta"><span class="progress-date">January 1, 2027</span><span class="progress-tag">S.A.R.R Console</span></div>
+        <h2>Our own engine, desktop console and Android app</h2>
+        <p>Built the first working slice of the standalone S.A.R.R Console &mdash; our own local engine, with no Home Assistant or Frigate dependency. The engine handles 24/7 RTSP recording with a searchable segment index and retention, local object detection on the GPU, IoU tracking into events, per-camera zones and masks, tri-level green / yellow / red escalation rules with alerts, X-Sense fire and security sensors straight from the local MQTT broker, sub-second WebRTC live video, and a REST + WebSocket API. On top of it: an Android companion and a desktop console with live alerts, events, sensors and camera snapshots, one-tap in-app updates, and a new four-tab phone layout &mdash; Map first, then Status (fire + security summary), Cameras and Review.</p>
+        <div class="progress-result"><strong>Result:</strong> an independent local console that records, detects, tracks, raises graded alerts and streams live video on its own hardware &mdash; reachable over LAN, WireGuard or Tailscale.</div>
+      </article>
+
+      <article class="progress-entry">
+        <div class="progress-meta"><span class="progress-date">January 1, 2027</span><span class="progress-tag">S.A.R.R Console</span></div>
+        <h2>Calmer tracking and parked-object sanity</h2>
+        <p>Cut false event churn from the local detector: new tracks must be seen on consecutive frames before becoming events, the track gap and confidence thresholds were tuned, and event updates are throttled. Verified end-to-end with an automated smoke suite covering recording, snapshots, MQTT sensors, live WebRTC, detection, tracking, zones, rules, alerts, WebSocket push and mask filtering.</p>
+        <div class="progress-result"><strong>Result:</strong> a parked car stays one calm event instead of a stream of flickers, and every engine feature is checked by one repeatable test run.</div>
+      </article>
+
+      <article class="progress-entry">
         <div class="progress-meta"><span class="progress-date">December 29, 2026</span><span class="progress-tag">Website &amp; Demo</span></div>
         <h2>Live interactive demo and refreshed product site</h2>
         <p>Rebuilt sarrstudios.com around the tools and published a browser-based S.A.R.R dashboard demo. It runs the real HUD card with simulated doors, windows, smoke and CO detectors, locks, lights, thermostats, PC vitals and five generated night camera scenes — no Home Assistant or network required. Added an overview of how the pieces fit, a product render of the voice app, and clear setup requirements.</p>
@@ -72,7 +86,7 @@
     <h2 class="progress-subhead">Still in progress</h2>
     <ul class="progress-next">
       <li><strong>Sarr Intrusion</strong> &mdash; optional local intrusion-detection watchdog for the PC; preview UI built, in development.</li>
-      <li><strong>S.A.R.R Console</strong> — standalone Android floorplan HUD fed directly from local MQTT, Frigate and Hubitat; drag-and-drop floorplan editing is next.</li>
+      <li><strong>S.A.R.R Console</strong> — own local engine (recording, detection, tracking, zones, alerts, live video) with desktop console and Android app; Review tab with GIFs and 24/7 playback, layout editor and multi-camera rollout are next.</li>
       <li><strong>S.A.R.R Voice for iPhone</strong> — needs its own app build and will connect over Tailscale.</li>
       <li><strong>S.A.R.R novel</strong> — manuscript in development under the pen name C. N. Pierce; cover art and the opening chapter are online.</li>
     </ul>
