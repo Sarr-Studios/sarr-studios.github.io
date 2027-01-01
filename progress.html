@@ -35,6 +35,13 @@
     <div class="progress-list">
       <article class="progress-entry">
         <div class="progress-meta"><span class="progress-date">January 1, 2027</span><span class="progress-tag">S.A.R.R Console</span></div>
+        <h2>Local AI event descriptions + phone notifications wired for both cameras</h2>
+        <p>Events detected by the S.A.R.R engine now get a one-sentence AI description from the local vision model (Qwen 3.5 4B on the NPU), stored with the event and shown in Review cards and 24/7 Playback on desktop and phone. Both camera rules (Back Yard person/dog and Doorbell person) now include the phone delivery action alongside desktop alerts.</p>
+        <div class="progress-result"><strong>Result:</strong> alerts come with plain-English context written on-device, and both cameras notify the phone without any cloud service.</div>
+      </article>
+
+      <article class="progress-entry">
+        <div class="progress-meta"><span class="progress-date">January 1, 2027</span><span class="progress-tag">S.A.R.R Console</span></div>
         <h2>Doorbell camera moved from Frigate to S.A.R.R</h2>
         <p>The Reolink doorbell is now recording 24/7 and running detection on the S.A.R.R engine (2560&times;1920 main recording, 640&times;480 review recording, 5 fps person detection). Its full Frigate configuration was carried over: the Front Porch/Doorbell zone, bench/speaker and railing person masks, car mask, motion block and the enter-zone rule with alert wiring. Frigate recording and detection are switched off for the doorbell. S.A.R.R now supports per-camera detection classes/fps and class-scoped or motion-only masks; both desktop and phone list multiple cameras with camera pickers for live and 24/7 playback.</p>
         <div class="progress-result"><strong>Result:</strong> a second camera fully on the standalone engine, with zone/mask/rule parity and multi-camera live and review in both apps.</div>
