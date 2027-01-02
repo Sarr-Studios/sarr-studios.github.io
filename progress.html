@@ -34,6 +34,13 @@
 
     <div class="progress-list">
       <article class="progress-entry">
+        <div class="progress-meta"><span class="progress-date">January 1, 2027</span><span class="progress-tag">S.A.R.R Console</span></div>
+        <h2>Desktop console catches up: CONTROLS screen, Hubitat contacts and Matter lock markers</h2>
+        <p>The desktop console now has a <strong>CONTROLS</strong> screen matching the Android app: Matter door locks with LOCK/UNLOCK, all Hubitat lights and the Living Room fan grouped by room with ON/OFF and brightness, and an ENVIRONMENT panel with Hubitat temperature/humidity. Desktop and phone controls act on the same engine, so changes from either app are reflected in the other. Hubitat contacts now appear live in the desktop Doors &amp; Windows panel and on the map alongside X-Sense contacts, and both Matter locks are drawn on the floorplan with live locked/unlocked state and hover details. Also removed priority words (YELLOW/RED) from notifications and alert messages — camera-zone alerts carry priority through notification color instead.</p>
+        <div class="progress-result"><strong>Result:</strong> desktop and phone stay in sync — lights, fan and locks can be changed from either location, and all contacts and locks are visible in both apps.</div>
+      </article>
+
+      <article class="progress-entry">
         <div class="progress-meta"><span class="progress-date">January 1, 2027</span><span class="progress-tag">Android app</span></div>
         <h2>Optional lock relay reads who unlocked the door from Eufy/Nest/Ring/Wyze notifications</h2>
         <p>Because Matter exposes lock state but not the person name, the Android app now has an opt-in <strong>LOCK RELAY</strong> in Settings (off by default, with an info bubble explaining exactly what happens). When enabled, it watches notifications from selected apps — presets for Eufy, Wyze, Google Nest and Ring, plus a custom package field for anything else — cancels the app's own lock/unlock notification, and replaces it with a S.A.R.R alert using the person/source label that notification contains (for example <em>Back Door Lock unlocked &middot; Chris</em>). No PINs or codes are read or stored. The setting clearly states it is cloud-dependent on the selected platform, and the Matter lock alert is held 1.5 seconds as a fail-safe: if the cloud notification is missed or late, the generic lock/unlock alert still goes out. Requires Android Notification Access.</p>
