@@ -35,6 +35,27 @@
     <div class="progress-list">
       <article class="progress-entry">
         <div class="progress-meta"><span class="progress-date">January 1, 2027</span><span class="progress-tag">S.A.R.R Console</span></div>
+        <h2>Standalone engine now talks Hubitat, Matter locks and colored zones</h2>
+        <p><strong>Hubitat</strong> contacts, temperature/humidity and all lights plus the Living Room fan are polled and now pushed instantly from Maker API into S.A.R.R; the same events are forwarded to Home Assistant so both stay in sync. <strong>Matter door locks</strong> (eufy FamiLock) are read live from the local matter-server with lock/unlock control and alerts: unlock/mislock = warning notification, lock = quiet notification. <strong>Colored zones</strong> use a feet-point anchor (matching Frigate) with green = ignored (no event), yellow = normal text alert, and red = high-priority alert with GIF preview; dwell rules escalate Porch in 6 s and Parking in 8 s. Both locks were tested end-to-end (unlock &rarr; alert &rarr; lock &rarr; quiet alert).</p>
+        <div class="progress-result"><strong>Result:</strong> SARR now senses the whole house — X-Sense, Hubitat and Matter locks — and only alerts on the areas and moments that matter.</div>
+      </article>
+
+      <article class="progress-entry">
+        <div class="progress-meta"><span class="progress-date">January 1, 2027</span><span class="progress-tag">Android app</span></div>
+        <h2>Android app: live camera tiles, CONTROLS tab, locks, animated GIF alerts</h2>
+        <p>The Cameras tab now shows every camera as a live 10 fps tile (tap for full-screen, WebRTC with automatic MJPEG fallback over VPN). A new CONTROLS tab groups Hubitat lights and the fan by room with ON/OFF and brightness, plus a LOCKS panel for the Matter locks — keeping lights and fan off the floor-plan map. The app switches between 5 tabs (MAP / STATUS / CAMERAS / CONTROLS / REVIEW) or one scrolling page, shows a Hubitat ENVIRONMENT panel, opens/closes the map locks from live state, and no longer asks for ACK on sensor alerts. Red alerts loop the actual GIF in the notification shade on Android 14+; yellow alerts stay text-only. The persistent foreground link notification is clearly labeled <em>S.A.R.R · ON WATCH</em>, and the app fetches camera snapshots once instead of every 2.5 seconds to save cellular/VPN data.</p>
+        <div class="progress-result"><strong>Result:</strong> the phone app is a full control surface — live cameras, lights/fan, locks, climate, colored alerts and animated GIF notifications — with much lower data use.</div>
+      </article>
+
+      <article class="progress-entry">
+        <div class="progress-meta"><span class="progress-date">January 1, 2027</span><span class="progress-tag">S.A.R.R Console</span></div>
+        <h2>Housekeeping: source synced, full backup, private repos, versions aligned</h2>
+        <p>Pushed the Android repo to GitHub and created private repos for the engine and desktop console. Aligned Engine, Desktop and Android at <strong>v0.8.0</strong>, refreshed the READMEs and changelogs, pruned stale caches, and wrote a full local + HDD backup of source bundles, engine config/credentials and the engine database (private, restricted permissions). Also emailed ecobee for developer API access and a separate partnership/sample request covering thermostats, room/door sensors and the Smart Security thermostat keypad.</p>
+        <div class="progress-result"><strong>Result:</strong> everything builds from versioned source, can be restored from backup, and the ecobee and lock integrations are lined up for the next phase.</div>
+      </article>
+
+      <article class="progress-entry">
+        <div class="progress-meta"><span class="progress-date">January 1, 2027</span><span class="progress-tag">S.A.R.R Console</span></div>
         <h2>Local AI event descriptions + phone notifications wired for both cameras</h2>
         <p>Events detected by the S.A.R.R engine now get a one-sentence AI description from the local vision model (Qwen 3.5 4B on the NPU), stored with the event and shown in Review cards and 24/7 Playback on desktop and phone. Both camera rules (Back Yard person/dog and Doorbell person) now include the phone delivery action alongside desktop alerts.</p>
         <div class="progress-result"><strong>Result:</strong> alerts come with plain-English context written on-device, and both cameras notify the phone without any cloud service.</div>
@@ -135,7 +156,7 @@
     <h2 class="progress-subhead">Still in progress</h2>
     <ul class="progress-next">
       <li><strong>Sarr Intrusion</strong> &mdash; optional local intrusion-detection watchdog for the PC; preview UI built, in development.</li>
-      <li><strong>S.A.R.R Console</strong> — own local engine (recording, detection, tracking, zones, alerts, live video) with desktop console and Android app; Review tab with GIFs and 24/7 playback, layout editor and multi-camera rollout are next.</li>
+      <li><strong>S.A.R.R Console</strong> — own local engine (recording, detection, tracking, colored zones, alerts, live video, Hubitat, Matter locks) with desktop console and Android app; next up: zone color/multi-zone editor UI, ecobee climate integration, and remaining desktop controls.</li>
       <li><strong>S.A.R.R Voice for iPhone</strong> — needs its own app build and will connect over Tailscale.</li>
       <li><strong>S.A.R.R novel</strong> — manuscript in development under the pen name C. N. Pierce; cover art and the opening chapter are online.</li>
     </ul>
@@ -150,7 +171,7 @@
       <span>© 2026 Sarr Studios. All rights reserved.</span>
       <span><a href="demo/">Live demo</a> · <a href="notes/frigate-alert-reliability.html">Field notes</a> · <a href="progress.html">Progress</a> · <a href="privacy.html">Privacy policy</a> · <a href="mailto:contact@sarrstudios.com">Contact</a> · <a href="https://shoprareformgolf.com/" target="_blank" rel="sponsored noopener">Affiliate link</a></span>
     </div>
-    <p class="disclaimer">Sarr Studios is not affiliated with, sponsored by, or endorsed by X-Sense, Reolink, Home Assistant, Frigate, Ecobee, or any other third-party brand mentioned. All product names and trademarks belong to their respective owners.</p>
+    <p class="disclaimer">Sarr Studios is not affiliated with, sponsored by, or endorsed by X-Sense, Reolink, Home Assistant, Frigate, Ecobee, Hubitat, eufy, Matter, or any other third-party brand mentioned. All product names and trademarks belong to their respective owners.</p>
   </div>
 </footer>
 </body>

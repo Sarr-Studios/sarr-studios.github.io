@@ -147,13 +147,13 @@
       <div class="grid">
         <div class="card">
           <h3>Your own console, no cloud required</h3>
-          <p>An independent local engine plus a desktop console and Android app, both in the same S.A.R.R HUD style. <strong>This version runs on its own engine &mdash; no Home Assistant and no Frigate required or used.</strong> The engine records cameras 24/7, runs local object detection and tracking, evaluates zones with green / yellow / red escalation rules and pushes alerts over WebSocket. The console opens on a live 2.5D floor plan with safety, doors &amp; windows, security and live cameras around it — arm or disarm from the security panel, scrub 24/7 review with live preview frames, mark A/B points to export a clip, and receive silent SOS alerts when an X-Sense keypad panic button is pressed. The phone app mirrors the same HUD, live floor plan and review tools.</p>
-          <div class="chips"><span class="chip">Own local engine</span><span class="chip">No Home Assistant or Frigate</span><span class="chip">24/7 recording</span><span class="chip">Local AI detection</span><span class="chip">HUD on desktop + Android</span><span class="chip">Arm / disarm</span><span class="chip">Live scrub + A/B clips</span><span class="chip">Silent SOS alerts</span></div>
+          <p>An independent local engine plus a desktop console and Android app, both in the same S.A.R.R HUD style. <strong>This version runs on its own engine &mdash; no Home Assistant and no Frigate required or used.</strong> The engine records cameras 24/7, runs local object detection and tracking, evaluates colored zones (green = ignore, yellow = text alert, red = high-priority alert) and pushes alerts over WebSocket. It reads X-Sense sensors from MQTT, Hubitat contacts/lights/fan through Maker API push events, and Matter door locks through the local matter-server. The desktop console opens on a live 2.5D floor plan with safety, doors &amp; windows, security and live cameras; the Android app adds live MJPEG camera tiles, a <strong>CONTROLS</strong> tab for lights/fan and lock controls, an ENVIRONMENT panel, a MAP / STATUS / CAMERAS / CONTROLS / REVIEW tab bar (or single scrolling page), live scrubbing, A/B clip export, and animated-GIF red alerts on Android 14+. Both apps arm/disarm X-Sense, receive silent SOS alerts, and update themselves from the engine.</p>
+          <div class="chips"><span class="chip">Own local engine</span><span class="chip">No Home Assistant or Frigate</span><span class="chip">24/7 recording</span><span class="chip">Local AI detection</span><span class="chip">Colored zones</span><span class="chip">Live camera tiles</span><span class="chip">Hubitat contacts + controls</span><span class="chip">Matter lock alerts</span><span class="chip">Animated GIF alerts</span><span class="chip">Tabs or scroll</span><span class="chip">Arm / disarm + SOS</span><span class="chip">Live scrub + A/B clips</span></div>
           <span class="muted">In development · Android + desktop</span>
         </div>
         <div class="card">
           <h3>How it fits</h3>
-          <p>Your data stays home. X-Sense fire and security sensors talk straight to your local MQTT broker, cameras stream directly from the S.A.R.R engine, and the apps connect over your own LAN, WireGuard or Tailscale. No Home Assistant, no Frigate and no third-party cloud account in the middle.</p>
+          <p>Your data stays home. X-Sense fire and security sensors talk straight to your local MQTT broker, Hubitat devices arrive through Maker API (push events plus polling fallback), Matter locks come from your local matter-server, and cameras stream directly from the S.A.R.R engine. The apps connect over your own LAN, WireGuard or Tailscale. No Home Assistant, no Frigate and no third-party cloud account in the middle; Home Assistant is only used as an optional bridge while Ecobee API access is pending.</p>
           <span class="muted">See. Analyze. React. Report.</span>
         </div>
       </div>
@@ -256,10 +256,10 @@
           <div class="detail-kicker">How it works</div>
           <h3>From your devices to one screen</h3>
           <ol class="steps">
-            <li><strong>Devices</strong> — Reolink cameras, X-Sense smoke and CO detectors, door and window contacts, locks and thermostats report to your own hardware.</li>
-            <li><strong>Local services</strong> — Frigate watches the cameras, MQTT carries sensor state, and Home Assistant brings it together. An optional Hubitat bridge picks up devices on another system.</li>
-            <li><strong>S.A.R.R dashboard</strong> — custom cards turn that into the live floorplan, safety and occupancy panels, climate, camera health and PC vitals shown above.</li>
-            <li><strong>Explained alerts</strong> — camera alerts arrive with an animated preview and a short title, summary and scene description written by a local LLM before the push goes out.</li>
+            <li><strong>Devices</strong> — Reolink cameras, X-Sense smoke and CO detectors, door and window contacts, Hubitat lights/fan, Matter door locks and thermostats report to your own hardware.</li>
+            <li><strong>Local services</strong> — the S.A.R.R engine owns recording, detection, MQTT sensors, Hubitat Maker API and Matter locks; an optional Home Assistant bridge is used only for integrations still awaiting direct API access (Ecobee).</li>
+            <li><strong>S.A.R.R apps</strong> — the desktop console and Android app turn that into the live floorplan, safety and occupancy panels, camera tiles, a CONTROLS tab for lights/fan/locks, climate and explained alerts.</li>
+            <li><strong>Explained alerts</strong> — camera alerts arrive with an animated GIF preview (Android 14+) and a short title, summary and scene description written by a local LLM before the push goes out.</li>
           </ol>
         </div>
         <div class="card">
@@ -269,7 +269,8 @@
             <li>Home Assistant on your own PC, mini-PC, NAS or VM</li>
             <li>Frigate NVR with Reolink or other RTSP cameras</li>
             <li>An MQTT broker — X-Sense detectors connect straight to local MQTT</li>
-            <li>Optional Hubitat bridge for devices not covered by X-Sense</li>
+            <li>Hubitat hub via local Maker API for extra contacts, lights, fan and climate</li>
+            <li>Matter locks via a local matter-server (eufy locks in our setup)</li>
             <li>Thermostats (Ecobee in our setup) for the climate panel</li>
             <li>Optional GPU or NPU for local-LLM alert descriptions</li>
           </ul>
@@ -299,7 +300,7 @@
       <span>© 2026 Sarr Studios. All rights reserved.</span>
       <span><a href="voice-demo.html">Voice demo</a> · <a href="demo/">Dashboard demo</a> · <a href="notes/frigate-alert-reliability.html">Field notes</a> · <a href="progress.html">Progress</a> · <a href="privacy.html">Privacy policy</a> · <a href="mailto:contact@sarrstudios.com">Contact</a> · <a href="https://shoprareformgolf.com/" target="_blank" rel="sponsored noopener">Affiliate link</a></span>
     </div>
-    <p class="disclaimer">Sarr Studios is not affiliated with, sponsored by, or endorsed by X-Sense, Reolink, Home Assistant, Frigate, Ecobee, or any other third-party brand mentioned. All product names and trademarks belong to their respective owners.</p>
+    <p class="disclaimer">Sarr Studios is not affiliated with, sponsored by, or endorsed by X-Sense, Reolink, Home Assistant, Frigate, Ecobee, Hubitat, eufy, Matter, or any other third-party brand mentioned. All product names and trademarks belong to their respective owners.</p>
   </div>
 </footer>
 <script>
