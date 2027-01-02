@@ -34,6 +34,13 @@
 
     <div class="progress-list">
       <article class="progress-entry">
+        <div class="progress-meta"><span class="progress-date">January 1, 2027</span><span class="progress-tag">Android app</span></div>
+        <h2>Optional lock relay reads who unlocked the door from Eufy/Nest/Ring/Wyze notifications</h2>
+        <p>Because Matter exposes lock state but not the person name, the Android app now has an opt-in <strong>LOCK RELAY</strong> in Settings (off by default, with an info bubble explaining exactly what happens). When enabled, it watches notifications from selected apps — presets for Eufy, Wyze, Google Nest and Ring, plus a custom package field for anything else — cancels the app's own lock/unlock notification, and replaces it with a S.A.R.R alert using the person/source label that notification contains (for example <em>Back Door Lock unlocked &middot; Chris</em>). No PINs or codes are read or stored. The setting clearly states it is cloud-dependent on the selected platform, and the Matter lock alert is held 1.5 seconds as a fail-safe: if the cloud notification is missed or late, the generic lock/unlock alert still goes out. Requires Android Notification Access.</p>
+        <div class="progress-result"><strong>Result:</strong> you can see who unlocked a door in the SARR notification without touching lock codes or waiting on vendor APIs — and you still get a lock alert even if the cloud notification never arrives.</div>
+      </article>
+
+      <article class="progress-entry">
         <div class="progress-meta"><span class="progress-date">January 1, 2027</span><span class="progress-tag">S.A.R.R Console</span></div>
         <h2>Standalone engine now talks Hubitat, Matter locks and colored zones</h2>
         <p><strong>Hubitat</strong> contacts, temperature/humidity and all lights plus the Living Room fan are polled and now pushed instantly from Maker API into S.A.R.R; the same events are forwarded to Home Assistant so both stay in sync. <strong>Matter door locks</strong> (eufy FamiLock) are read live from the local matter-server with lock/unlock control and alerts: unlock/mislock = warning notification, lock = quiet notification. <strong>Colored zones</strong> use a feet-point anchor (matching Frigate) with green = ignored (no event), yellow = normal text alert, and red = high-priority alert with GIF preview; dwell rules escalate Porch in 6 s and Parking in 8 s. Both locks were tested end-to-end (unlock &rarr; alert &rarr; lock &rarr; quiet alert).</p>
